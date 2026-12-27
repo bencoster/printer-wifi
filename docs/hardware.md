@@ -30,7 +30,7 @@ no claim is made that it is the cheapest one.
 | A phone joins the private network with the password | Yes: Android |
 | The printer joins the private network | Yes, about 6 seconds after taking the details |
 | Both come back by themselves after a restart | Yes, within 11 seconds |
-| Both stay for 30 minutes | <!-- M5 -->Being measured. In a first try the printer stayed, but the phone left once after 3 minutes and came back by itself 17 seconds later |
+| Both stay for 30 minutes | Yes, in one run of 30 minutes. The phone left by itself after 36 minutes (802.11 reason 3), cause unknown; the printer was still there. Nothing was printed meanwhile |
 | A page printed over the private network | **Not tested yet** |
 | A page printed over the home network | **Not confirmed:** one photo was started and stopped by a printer error, probably an empty ink tank |
 

@@ -261,7 +261,7 @@ Other adapters: see [hardware.md](hardware.md) and [porting.md](porting.md).
 
 | Symptom | Root cause | Fix |
 |---|---|---|
-| An Android phone left by itself a little over 3 minutes after joining, twice (802.11 reason 3) | The DHCP answer had no router and no DNS server. `LinkProperties.isIpv4Provisioned()` in Android requires both | `dhcp_reply()` names us as both, `dns()` refuses lookups; test `net` |
+| An Android phone left by itself a little over 3 minutes after joining, twice (802.11 reason 3) | The DHCP answer had no router and no DNS server. `LinkProperties.isIpv4Provisioned()` in Android requires both | `dhcp_reply()` names us as both, `dns()` refuses lookups; test `net`. With it the phone stayed 36 minutes in one run, then left with the same reason; why is not known |
 | After a restart the printer was offered the address the phone was still using, and had to ask for another | Addresses are remembered only while the program runs, and a phone may keep its own without asking again | `learn()` in `net.c` notes addresses seen in ARP and IP traffic; test `net` |
 | "Left" in the log did not say why, so a phone that left could not be told from one we dropped | The event had only the address | The reason is part of the event: goodbye with its 802.11 reason, or no answer and whether it was asleep |
 | The home password could reach a second device if the first took it but never confirmed (found in review) | hostapd reports success only after the confirmation | `may_send()` reserves the details for one device before sending |

@@ -63,7 +63,7 @@ the adapter.
 | M2 Transmit | Passed: a phone lists the network; nearby devices acknowledged 27 of 27 frames, a made-up address 0 of 20 |
 | M3 Push button | Passed: the iP8700 took the details on the first try |
 | M4 Home Wi-Fi | Joined, and reports its status there. A finished print is not confirmed |
-| M5 Private network | Phone and iP8700 both join and get addresses. Staying for 30 minutes is <!-- M5 -->being measured |
+| M5 Private network | Passed: an Android phone and the iP8700 stayed joined together for 30 minutes. The phone left by itself after 36 |
 | M6 Private printing | Not started |
 | M7 App and installer | Not started |
 
