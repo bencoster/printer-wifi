@@ -1,0 +1,173 @@
+/* SPDX-License-Identifier: BSD-3-Clause
+ * DHCP, ARP and ping, on packets that end at an unreadable page. */
+#include <windows.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "../../net/net.h"
+
+static int failures;
+#define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); failures++; } } while (0)
+
+static const uint8_t US[6] = { 2, 0xaa, 0, 0, 0, 1 }, ANY[4], ALL[4] = { 255, 255, 255, 255 };
+static struct net n;
+static const struct net_lease *given;
+static uint8_t out[NET_REPLY_MAX], *page;
+
+static size_t input(const uint8_t *mac, uint16_t type, const uint8_t *p, size_t len)
+{
+	uint8_t *g = page + 4096 - len;
+
+	memcpy(g, p, len);
+	return net_input(&n, mac, type, g, len, out, &given);
+}
+
+static unsigned csum(const uint8_t *p, size_t len, uint32_t s)
+{
+	for (size_t i = 0; i < len; i++)
+		s += i & 1 ? p[i] : (uint32_t)p[i] << 8;
+	while (s >> 16)
+		s = (s & 0xffff) + (s >> 16);
+	return s;
+}
+
+static size_t ip(uint8_t *p, int proto, const uint8_t *src, const uint8_t *dst, size_t body)
+{
+	unsigned c;
+
+	memset(p, 0, 20);
+	p[0] = 0x45;
+	p[2] = (uint8_t)((20 + body) >> 8);
+	p[3] = (uint8_t)(20 + body);
+	p[8] = 64;
+	p[9] = (uint8_t)proto;
+	memcpy(p + 12, src, 4);
+	memcpy(p + 16, dst, 4);
+	c = ~csum(p, 20, 0);
+	p[10] = (uint8_t)(c >> 8);
+	p[11] = (uint8_t)c;
+	return 20 + body;
+}
+
+/* Sends one DHCP message; returns the reply's type, its address in got. */
+static uint8_t got[4];
+static int dhcp(uint8_t who, int type, const uint8_t *want, const uint8_t *server, const uint8_t *ciaddr)
+{
+	uint8_t mac[6] = { 2, 0, 0, 0, 0, who }, p[600] = { 0 }, *d = p + 28, *o = d + 240;
+	size_t len, r;
+
+	d[0] = d[1] = 1;
+	d[2] = 6;
+	memcpy(d + 4, "abcd", 4);
+	if (ciaddr)
+		memcpy(d + 12, ciaddr, 4);
+	memcpy(d + 28, mac, 6);
+	memcpy(d + 236, "\x63\x82\x53\x63", 4);
+	*o++ = 53; *o++ = 1; *o++ = (uint8_t)type;
+	*o++ = 12; *o++ = 5; memcpy(o, "Pho\ne", 5); o += 5;
+	if (want) { *o++ = 50; *o++ = 4; memcpy(o, want, 4); o += 4; }
+	if (server) { *o++ = 54; *o++ = 4; memcpy(o, server, 4); o += 4; }
+	*o++ = 255;
+	len = (size_t)(o - p) - 20;
+	p[21] = 68;
+	p[23] = 67;
+	p[24] = (uint8_t)(len >> 8);
+	p[25] = (uint8_t)len;
+	len = ip(p, 17, ANY, ALL, len);
+	CHECK(net_is_dhcp_request(NET_IPV4, p, len));
+	r = input(mac, NET_IPV4, p, len);
+	if (!r)
+		return 0;
+	CHECK(csum(out, 20, 0) == 0xffff && (size_t)(out[2] << 8 | out[3]) == r && r >= 328);
+	CHECK(csum(out + 20, r - 20, csum(out + 12, 8, 17 + (uint32_t)r - 20)) == 0xffff);
+	CHECK(!memcmp(out + 28 + 4, "abcd", 4) && !memcmp(out + 28 + 28, mac, 6) && out[21] == 67 && out[23] == 68);
+	memcpy(got, out + 28 + 16, 4);
+	for (uint8_t *q = out + 268; *q != 255; q += 2 + q[1])
+		CHECK(*q != 3 && *q != 6);		/* no way out is promised */
+	return out[270];
+}
+
+int main(void)
+{
+	static const uint8_t other[4] = { 10, 0, 0, 5 };
+	uint8_t a[4], b[4], p[400] = { 0 }, dev[6] = { 2, 0, 0, 0, 0, 1 };
+	DWORD old;
+
+	page = VirtualAlloc(NULL, 8192, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+	VirtualProtect(page + 4096, 4096, PAGE_NOACCESS, &old);
+	net_init(&n, US);
+
+	CHECK(dhcp(1, 1, NULL, NULL, NULL) == 2 && !given);
+	memcpy(a, got, 4);
+	CHECK(!memcmp(a, n.ip, 3) && a[3] >= 10 && !memcmp(out + 16, a, 4));
+	CHECK(dhcp(1, 3, a, n.ip, NULL) == 5 && !memcmp(got, a, 4) && given && !strcmp(given->name, "Pho?e"));
+	CHECK(dhcp(2, 1, a, NULL, NULL) == 2 && memcmp(got, a, 4));	/* taken */
+	memcpy(b, got, 4);
+	CHECK(dhcp(2, 3, b, other, NULL) == 0);			/* chose another server */
+	CHECK(dhcp(2, 3, a, NULL, NULL) == 6 && !given);		/* not its address */
+	CHECK(dhcp(1, 3, NULL, NULL, a) == 5 && !memcmp(out + 16, a, 4));	/* renews */
+	CHECK(dhcp(3, 3, other, NULL, NULL) == 6);			/* from another network */
+	a[3] = 30;
+	CHECK(dhcp(4, 3, a, NULL, NULL) == 5 && !memcmp(got, a, 4));	/* had it before we restarted */
+	CHECK(dhcp(4, 4, a, n.ip, NULL) == 0);				/* someone else uses it */
+	CHECK(dhcp(4, 1, a, NULL, NULL) == 2 && memcmp(got, a, 4));
+	CHECK(dhcp(5, 8, NULL, NULL, a) == 5 && !memcmp(got, ANY, 4));
+	for (int i = 20; i < 120; i++) {				/* more devices than addresses */
+		CHECK(dhcp((uint8_t)i, 1, NULL, NULL, NULL) == 2);
+		memcpy(b, got, 4);
+		CHECK(dhcp((uint8_t)i, 3, b, n.ip, NULL) == 5 && b[3] < 10 + NET_LEASES);
+	}
+
+	/* ARP */
+	memcpy(p, "\0\1\10\0\6\4\0\1", 8);
+	memcpy(p + 8, dev, 6);
+	memcpy(p + 14, a, 4);
+	memcpy(p + 24, n.ip, 4);
+	CHECK(input(dev, NET_ARP, p, 28) == 28 && out[7] == 2 && !memcmp(out + 8, US, 6) && !memcmp(out + 18, dev, 6));
+	p[27]++;
+	CHECK(input(dev, NET_ARP, p, 28) == 0 && input(dev, NET_ARP, p, 20) == 0);
+
+	/* ping */
+	memset(p, 0, sizeof(p));
+	p[20] = 8;
+	memset(p + 28, 'x', 57);
+	{
+		unsigned c = ~csum(p + 20, 65, 0);
+
+		p[22] = (uint8_t)(c >> 8);
+		p[23] = (uint8_t)c;
+	}
+	CHECK(input(dev, NET_IPV4, p, ip(p, 1, a, n.ip, 65)) == 85 && out[20] == 0 && csum(out + 20, 65, 0) == 0xffff);
+	CHECK(!memcmp(out + 16, a, 4) && !memcmp(out + 12, n.ip, 4));
+	CHECK(input(dev, NET_IPV4, p, ip(p, 1, a, other, 65)) == 0);
+
+	/* damaged and random packets */
+	srand(5);
+	for (int i = 0; i < 300000; i++) {
+		size_t len = (size_t)rand() % 380;
+		uint8_t q[400];
+
+		for (size_t j = 0; j < len; j++)
+			q[j] = (uint8_t)rand();
+		if (len > 40 && rand() % 4) {
+			ip(q, rand() % 2 ? 17 : 1, ANY, n.ip, len - 20);
+			q[22] = 0;
+			q[23] = 67;
+			if (len > 300) {
+				size_t u = len - 20 - (size_t)(rand() % 3);
+
+				q[24] = (uint8_t)(u >> 8);
+				q[25] = (uint8_t)u;
+				memcpy(q + 28, "\1\1\6", 3);
+				memcpy(q + 56, dev, 6);
+				memcpy(q + 264, "\x63\x82\x53\x63\x35\1", 6);
+				q[270] = (uint8_t)(rand() % 9);
+				q[272] = (uint8_t)(rand() % 40);
+			}
+		}
+		CHECK(input(dev, rand() % 8 ? NET_IPV4 : NET_ARP, q, len) <= NET_REPLY_MAX);
+	}
+	if (!failures)
+		printf("all checks passed\n");
+	return failures != 0;
+}
