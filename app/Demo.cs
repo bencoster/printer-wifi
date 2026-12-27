@@ -27,6 +27,8 @@ static class Demo
         {
             Say("joined", "02:00:00:00:00:01");
             Say("printer", "02:00:00:00:00:01 192.168.77.11 Canon iP8700 series");
+            if (page == "printers")
+                Say("status", "02:00:00:00:00:01 idle MarkerSupplyAttention 1570 PBK=100,GY=090,Y=070,BK=090,C=000,M=090");
             Say("joined", "02:00:00:00:00:02");
             Say("address", "02:00:00:00:00:02 192.168.77.12 My phone");
         }

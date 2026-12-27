@@ -43,6 +43,7 @@ static void on_event(void *ctx, enum wps_ap_event ev, const char *who)
 		[WPS_AP_REFUSED] = "wps-refused", [WPS_AP_ATTEMPT_FAILED] = "wps-failed", [WPS_AP_CLOSED] = "wps-closed",
 		[WPS_AP_WRONG_PASSWORD] = "wrong-password", [WPS_AP_JOINED] = "joined", [WPS_AP_ADDRESS] = "address",
 		[WPS_AP_LEFT] = "left", [WPS_AP_ON_AIR] = "on-air", [WPS_AP_PRINTER] = "printer",
+		[WPS_AP_STATUS] = "status",
 	};
 
 	(void)ctx;

@@ -101,7 +101,7 @@ foreach(i 0 1 2 3 4 5 6 7)
   add_test(NAME wps_ap_${i} COMMAND test_wps_ap ${i})
 endforeach()
 
-add_library(net STATIC engine/net/net.c engine/net/mdns.c)
+add_library(net STATIC engine/net/net.c engine/net/mdns.c engine/net/canon.c)
 add_executable(test_net engine/tests/net/test_net.c)
 target_link_libraries(test_net PRIVATE net)
 add_test(NAME net COMMAND test_net)

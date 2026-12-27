@@ -9,7 +9,10 @@ using PrinterWifi.Core;
 namespace PrinterWifi.Views;
 
 public sealed record InkBar(string Tip, double Height, Brush Fill);
-public sealed record PrinterRow(string Name, string Detail, IReadOnlyList<InkBar> Inks);
+public sealed record PrinterRow(string Name, string Detail, IReadOnlyList<InkBar> Inks, string Problem = "")
+{
+    public Visibility HasProblem => Problem.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+}
 
 public partial class PrintersPage : UserControl
 {
@@ -35,7 +38,7 @@ public partial class PrintersPage : UserControl
     {
         var n = app.Network;
         OwnTitle.Text = "On " + app.Settings.NetworkName;
-        var rows = n.Devices.Where(d => d.IsPrinter).Select(d => new PrinterRow(d.Title, $"Connected, {d.Ip}", Array.Empty<InkBar>())).ToList();
+        var rows = n.Devices.Where(d => d.IsPrinter).Select(d => new PrinterRow(d.Title, $"{d.Status?.State ?? "Connected"}, {d.Ip}", Bars(d.Status?.Inks), d.Status?.Problem ?? "")).ToList();
         Own.ItemsSource = rows;
         OwnEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         OwnEmpty.Text = n.State != NetState.On ? "The network is off. Start it on the Network page."
@@ -70,8 +73,11 @@ public partial class PrintersPage : UserControl
     public void Add(IPAddress ip, PrinterInfo i)
     {
         OthersEmpty.Visibility = Visibility.Collapsed;
-        others.Add(new(i.Name, $"{i.State}, {ip}", i.Inks.Select(k => new InkBar($"{k.Name}: {k.Level}%", k.Level * 0.38, Fill(k))).ToList()));
+        others.Add(new(i.Name, $"{i.State}, {ip}", Bars(i.Inks)));
     }
+
+    static IReadOnlyList<InkBar> Bars(IReadOnlyList<Ink>? inks) =>
+        inks?.Select(k => new InkBar($"{k.Name}: {k.Level}%", k.Level * 0.38, Fill(k))).ToList() ?? new List<InkBar>();
 
     /// <summary>The colour the printer gives, else one that fits the name.</summary>
     static Brush Fill(Ink k)

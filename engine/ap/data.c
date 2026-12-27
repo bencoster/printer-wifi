@@ -18,6 +18,7 @@
 #endif
 #define PROBES 4
 #define ASK_SEC 10		/* whether it is a printer */
+#define STATUS_SEC 15		/* a Canon's state and ink */
 
 u8 *ccmp_decrypt(const u8 *tk, const struct ieee80211_hdr *hdr, const u8 *a1, const u8 *a2, const u8 *a3,
 		 const u8 *data, size_t data_len, size_t *decrypted_len);
@@ -153,7 +154,8 @@ void data_stop(struct sta *s)
 		s->held = h->next;
 		bin_clear_free(h, sizeof(*h) + h->len);
 	}
-	s->n_held = s->sleeping = s->probes = s->printer = 0;
+	s->n_held = s->sleeping = s->probes = s->printer = s->canon = 0;
+	s->status[0] = '\0';
 	s->probe_cookie = 0;
 	update_tim(s->ap);
 }
@@ -202,6 +204,25 @@ static void ask_if_printer(struct ap *ap)
 			data_send(&ap->sta[i], ap->bssid, ETH_P_IP, p, n, 1);
 }
 
+static void ask_status(struct sta *s)
+{
+	u8 p[CANON_ASK];
+
+	data_send(s, s->ap->bssid, ETH_P_IP, p, canon_ask(s->ap->net.ip, s->ip, p), 1);
+}
+
+/* Says so only when something has changed. */
+static void read_status(struct sta *s, const u8 *p, size_t len)
+{
+	char now[CANON_STATUS], who[CANON_STATUS + 20];
+
+	if (!canon_status(p, len, now) || !os_strcmp(now, s->status))
+		return;
+	os_strlcpy(s->status, now, sizeof(s->status));
+	os_snprintf(who, sizeof(who), MACSTR " %s", MAC2STR(s->addr), now);
+	ap_event(s->ap, WPS_AP_STATUS, who);
+}
+
 /* Once a second: a device that left without a word is let go. */
 void data_tick(struct ap *ap)
 {
@@ -209,6 +230,9 @@ void data_tick(struct ap *ap)
 
 	if (++ap->ticks % ASK_SEC == 0)
 		ask_if_printer(ap);
+	for (int i = 0; ap->ticks % STATUS_SEC == 0 && i < MAX_STA; i++)
+		if (ap->sta[i].used && ap->sta[i].authorized && ap->sta[i].canon)
+			ask_status(&ap->sta[i]);
 	os_get_reltime(&now);
 	for (int i = 0; i < MAX_STA; i++) {
 		struct sta *s = &ap->sta[i];
@@ -238,7 +262,13 @@ static void deliver(struct sta *s, const u8 *to, u16 type, const u8 *p, size_t l
 		s->printer = 1;
 		os_snprintf(who, sizeof(who), MACSTR " %u.%u.%u.%u %s", MAC2STR(s->addr), p[12], p[13], p[14], p[15], name);
 		ap_event(ap, WPS_AP_PRINTER, who);
+		s->canon = strstr(name, "Canon") != NULL;
+		os_memcpy(s->ip, p + 12, 4);
+		if (s->canon)
+			ask_status(s);
 	}
+	if (type == ETH_P_IP && s->canon && !os_memcmp(to, ap->bssid, 6))
+		read_status(s, p, len);
 	if (everyone || !os_memcmp(to, ap->bssid, 6)) {
 		u8 reply[NET_REPLY_MAX];
 		const struct net_lease *given;

@@ -24,6 +24,7 @@ enum wps_ap_event {
 	WPS_AP_LEFT,		/* who: address and why */
 	WPS_AP_ON_AIR,		/* the network can be seen and joined */
 	WPS_AP_PRINTER,		/* a joined device is a printer; who: address, IP address, name */
+	WPS_AP_STATUS,		/* a Canon's state has changed; who: address, then as canon_status() */
 };
 
 enum wps_ap_result {

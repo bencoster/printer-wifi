@@ -30,6 +30,16 @@ The folder `dist\PrinterWifi` can be moved. It needs the .NET 8 Desktop Runtime.
 Settings, password and log are in its `data` folder. To keep the password of
 `private_net`, copy `state\private_net.key` there before the first start.
 
+## Ink and errors
+
+For a Canon on the private network, the Printers page shows its state, a bar for each
+ink, and what is wrong, such as "Cyan ink is empty. Replace the tank." A note by the
+clock appears once for each new problem. Point at a bar for its exact level.
+
+Tried live with an iP8700 whose tanks had ink; the empty tank was tested with an answer
+recorded from the same printer. Other problems are shown in the printer's own words ("The printer says: media jam."); that part is tested only with
+made-up answers.
+
 ## How it is built
 
 ```mermaid
@@ -53,6 +63,7 @@ flowchart LR
 | The code follows the usual `WIFI:T:WPA;S:...;P:...;;` form | Phone cameras join from it |
 | Own QR code and IPP readers | Small, tested, and no packages |
 | Printers on the private network are asked by the engine (mDNS, `_ipp._tcp`) every 10 s until they answer | The PC itself is not on that network |
+| A Canon on the private network is asked for its state and ink every 15 s (`net/canon.c`: BJNP status on UDP 8611, read only). The app hears of changes only | It tells about an empty tank, which otherwise shows only as a blocked job on the phone |
 | On other networks, the app asks by mDNS, then tries addresses near printers Windows knows, and the range in Settings | A Wi-Fi with its own address range is not reached by mDNS |
 | Only private addresses, port 631, reading only | The search must not touch anything else |
 
@@ -73,4 +84,4 @@ made-up password. The pictures here come from it.
 
 - An installer, and setup for the home network (use `wps_setup`)
 - Printing from this PC over the private network
-- Ink levels of printers on the private network
+- Ink levels of printers on the private network that are not made by Canon

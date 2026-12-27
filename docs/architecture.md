@@ -136,7 +136,7 @@ flowchart TD
     replay -- "yes" --> mic{"Decrypts and<br/>checks out?"}
     mic -- "no" --> drop3["dropped: forged<br/>or damaged"]
     mic -- "yes" --> to{"For whom?"}
-    to -- "us" --> net["net.c: DHCP, ARP,<br/>ping, DNS refusal<br/>mdns.c: is it a printer?"]
+    to -- "us" --> net["net.c: DHCP, ARP,<br/>ping, DNS refusal<br/>mdns.c: is it a printer?<br/>canon.c: state and ink"]
     to -- "one device" --> one["encrypt with<br/>its key"]
     to -- "everyone" --> all["one copy for each other<br/>device, each with its own key"]
     all --> net

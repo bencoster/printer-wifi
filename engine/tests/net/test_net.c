@@ -6,6 +6,7 @@
 #include <string.h>
 #include "../../net/net.h"
 #include "../../net/mdns.h"
+#include "../../net/canon.h"
 
 static int failures;
 #define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); failures++; } } while (0)
@@ -99,6 +100,43 @@ static int printer(const uint8_t *p, size_t len, char *name)
 
 	memcpy(g, p, len);
 	return mdns_is_printer(g, len, name);
+}
+
+/* As the iP8700 sends it, shortened. */
+static void test_canon(void)
+{
+	static const char head[] = "BJNP\x81\x20\0\0\0\1\0\0\0\0\1\0";
+	static const char xml[] = "<ivec:response>OK</ivec:response><ivec:status>idle</ivec:status><ivec:status_detail>MarkerSupplyAttention</ivec:status_detail>"
+		"<![CDATA[BST:04;CTK:PBK,SET,/,C,IO;CIR:PBK=100,GY=090,Y=070,BK=090,C=000,M=090;DJS:NO;DWS:1570;DOC:4,00,NO;]]>";
+	static const uint8_t us[4] = { 192, 168, 77, 1 }, it[4] = { 192, 168, 77, 11 };
+	uint8_t p[700];
+	char out[CANON_STATUS];
+	size_t len = 16 + sizeof(xml) - 1;
+
+	CHECK(canon_ask(us, it, p) == CANON_ASK && !memcmp(p + 28, "BJNP\1\x20", 6) && !memcmp(p + 16, it, 4) && p[22] == 0x21 && p[23] == 0xa3);
+	CHECK(!canon_status(p, CANON_ASK, out));	/* a question is no answer */
+	memcpy(p + 28, head, 16);
+	memcpy(p + 44, xml, len - 16);
+	len = net_udp_build(p, len, it, 8611, us, 8611);
+	CHECK(canon_status(p, len, out) && !strcmp(out, "idle MarkerSupplyAttention 1570 PBK=100,GY=090,Y=070,BK=090,C=000,M=090"));
+	p[35] = 1;				/* it reports an error instead */
+	CHECK(!canon_status(p, len, out));
+	/* only a state; cut off anywhere; far too long */
+	memcpy(p + 28, head, 16);
+	memcpy(p + 44, "<ivec:status>a b", 16);
+	CHECK(canon_status(p, net_udp_build(p, 32, it, 8611, us, 8611), out) && !strcmp(out, "a_b - - -"));
+	for (size_t n = 0; n < sizeof(xml) - 1; n++) {
+		memcpy(p + 28, head, 16);
+		memcpy(p + 44, xml, n);
+		canon_status(p, net_udp_build(p, 16 + n, it, 8611, us, 8611), out);
+		CHECK(strlen(out) < CANON_STATUS);
+	}
+	memset(p + 44, 'x', 600);
+	memcpy(p + 44, "<ivec:status>", 13);
+	memcpy(p + 144, "<ivec:status_detail>", 20);
+	memcpy(p + 344, "DWS:", 4);
+	memcpy(p + 444, "CIR:", 4);
+	CHECK(canon_status(p, net_udp_build(p, 616, it, 8611, us, 8611), out) && strlen(out) == 20 + 60 + 30 + 80 + 3);
 }
 
 static void test_mdns(void)
@@ -233,6 +271,7 @@ int main(void)
 	CHECK(input(dev, NET_IPV4, p, ip(p, 17, a, n.ip, 37)) == 0);
 
 	test_mdns();
+	test_canon();
 
 	/* damaged and random packets */
 	srand(5);

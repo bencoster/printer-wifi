@@ -12,6 +12,7 @@
 #include "eapol_auth/eapol_auth_sm.h"
 #include "eapol_auth/eapol_auth_sm_i.h"
 #include "../net/net.h"
+#include "../net/canon.h"
 #include "wps_ap.h"
 
 #define MAX_STA 8
@@ -54,6 +55,9 @@ struct sta {
 	u64 tx_pn, rx_pn[17];		/* counters: received without, and per, priority */
 	int sleeping, n_held;
 	int printer;			/* it said so */
+	int canon;			/* made by Canon, so it can be asked for its state */
+	u8 ip[4];			/* of a printer */
+	char status[CANON_STATUS];	/* its latest */
 	struct held *held;		/* waiting for it to wake up */
 };
 

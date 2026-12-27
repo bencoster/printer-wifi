@@ -6,10 +6,10 @@ namespace PrinterWifi.Core;
 
 public enum NetState { Off, Starting, On, Stopping, Problem }
 
-public sealed record Device(string Mac, string Ip = "", string Name = "", bool IsPrinter = false)
+public sealed record Device(string Mac, string Ip = "", string Name = "", bool IsPrinter = false, CanonStatus? Status = null)
 {
     public string Title => Name.Length > 0 ? Name : IsPrinter ? "Printer" : "Device without a name";
-    public string Detail => Ip.Length > 0 ? Ip : "Joining";
+    public string Detail => Ip.Length == 0 ? "Joining" : Status is { Problem.Length: > 0 } ? $"{Ip}. {Status.Problem}" : Ip;
 }
 
 /// <summary>What the private network is doing, in words for the window and the tray.</summary>
@@ -23,6 +23,10 @@ public sealed class Network : INotifyPropertyChanged
     public string Password { get; private set; } = "";
     public string Message { get; private set; } = "";
     public DateTime? ButtonWindowEnds { get; private set; }
+
+    /// <summary>A printer has a new problem: its name, and the problem.</summary>
+    public event Action<string, string>? PrinterProblem;
+    readonly Dictionary<string, string> told = new();
 
     public bool HasPassword => Password.Length > 0;
     public string Headline => State switch
@@ -71,6 +75,13 @@ public sealed class Network : INotifyPropertyChanged
                 break;
             case "printer" when part.Length == 3:
                 Update(mac, d => d with { Ip = part[1], Name = part[2], IsPrinter = true });
+                break;
+            case "status" when part.Length == 3 && CanonStatus.Parse(e.Who[(mac.Length + 1)..]) is { } status:
+                Update(mac, d => d with { Status = status });
+                // Not again when it only left and came back.
+                if (told.GetValueOrDefault(mac, "") != status.Problem && status.Problem.Length > 0)
+                    PrinterProblem?.Invoke(Devices.First(d => d.Mac == mac).Title, status.Problem);
+                told[mac] = status.Problem;
                 break;
             case "left":
                 if (Devices.FirstOrDefault(d => d.Mac == mac) is { } gone)

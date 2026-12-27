@@ -19,6 +19,7 @@ public sealed class Controller
     public void Begin(bool showWindow)
     {
         tray = new TrayIcon(this);
+        Network.PrinterProblem += (name, problem) => tray.Say(name, problem);
         engine.Event += e => Application.Current.Dispatcher.BeginInvoke(() => OnEvent(e));
         if (Settings.StartNetwork)
             Start();

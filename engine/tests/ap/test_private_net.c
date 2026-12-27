@@ -402,7 +402,8 @@ static void test_join(void)
 
 	/* a printer is asked, and recognised */
 	{
-		static const char yes[] = "\0\0\x84\0\0\0\0\1\0\0\0\0\4_ipp\4_tcp\5local\0\0\x0c\0\1\0\0\0\x78\0\x0e\x0b" "Test iP8700\xc0\x0c";
+		static const char yes[] = "\0\0\x84\0\0\0\0\1\0\0\0\0\4_ipp\4_tcp\5local\0\0\x0c\0\1\0\0\0\x78\0\x0f\x0c" "Canon iP8700\xc0\x0c";
+		static const char state[] = "BJNP\x81\x20\0\0\0\1\0\0\0\0\0\x20" "<ivec:status>idle<>CIR:C=000;DWS:1570;";
 		int asked = 0;
 
 		CHECK(events[WPS_AP_ON_AIR] == 1 && !events[WPS_AP_PRINTER]);
@@ -416,7 +417,24 @@ static void test_join(void)
 		n = ip_packet(p, 17, b.ip, (u8 *)"\xe0\0\0\xfb", 8 + sizeof(yes) - 1);
 		send_data(&b, ALL, 0x0800, p, n, 1);
 		send_data(&b, ALL, 0x0800, p, n, 1);
-		CHECK(wait_for(&events[WPS_AP_PRINTER], 1, 1000) && strstr(last_who[WPS_AP_PRINTER], "Test iP8700"));
+		CHECK(wait_for(&events[WPS_AP_PRINTER], 1, 1000) && strstr(last_who[WPS_AP_PRINTER], "Canon iP8700"));
+
+		/* being a Canon, it is asked for its state, which is told once */
+		for (asked = 0; !asked && get_data(&b, from, &type, p, 1000);)
+			asked = type == 0x0800 && !memcmp(p + 16, b.ip, 4) && !memcmp(p + 28, "BJNP\1\x20", 6);
+		CHECK(asked);
+		for (int i = 0; i < 3; i++) {
+			memset(p, 0, 28);
+			p[20] = p[22] = 0x21; p[21] = p[23] = 0xa3;
+			WPA_PUT_BE16(p + 24, 8 + sizeof(state) - 1);
+			memcpy(p + 28, state, sizeof(state) - 1);
+			p[28 + 16 + 26] = i < 2 ? '0' : '7';	/* the ink level's middle digit */
+			n = ip_packet(p, 17, b.ip, (u8 *)"\xc0\xa8\x4d\1", 8 + sizeof(state) - 1);
+			send_data(&b, AP, 0x0800, p, n, 1);
+		}
+		CHECK(wait_for(&events[WPS_AP_STATUS], 2, 1000) && strstr(last_who[WPS_AP_STATUS], " idle - 1570 C=070"));
+		Sleep(50);
+		CHECK(events[WPS_AP_STATUS] == 2);
 	}
 
 	/* the push-button window can be opened while they are here, more than once */

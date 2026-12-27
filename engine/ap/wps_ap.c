@@ -138,7 +138,7 @@ void ap_event(struct ap *ap, enum wps_ap_event ev, const char *who)
 		return;
 	if (ev == WPS_AP_JOINING) {
 		radio_set_led(RADIO_LED_JOINING);
-	} else if (ev != WPS_AP_DEVICE) {
+	} else if (ev != WPS_AP_DEVICE && ev != WPS_AP_STATUS) {
 		int joined = 0;
 
 		for (int i = 0; i < MAX_STA; i++)
