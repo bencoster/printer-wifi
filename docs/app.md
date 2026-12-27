@@ -36,9 +36,15 @@ For a Canon on the private network, the Printers page shows its state, a bar for
 ink, and what is wrong, such as "Cyan ink is empty. Replace the tank." A note by the
 clock appears once for each new problem. Point at a bar for its exact level.
 
-Tried live with an iP8700 whose tanks had ink; the empty tank was tested with an answer
-recorded from the same printer. Other problems are shown in the printer's own words ("The printer says: media jam."); that part is tested only with
-made-up answers.
+All 74 support codes that [Canon lists for the iP8700](https://ij.manual.canon/ij/webmanual/ErrorCode/iP8700%20series/EN/ERR/err_contents0100.html)
+are explained with what to do (`CanonCodes.cs`). Any other code is shown as its number.
+
+The printer does not say which paper is loaded: its status, read in full
+with A3 photo paper in the tray, has no size or type in it. It notices the wrong paper
+only while feeding it, as code 2100 to 2103.
+
+Tested with an iP8700: ready, printing and ink levels live, and recorded answers from an
+empty tank and from code 2103. The texts of the other codes are not tried on a printer.
 
 ## How it is built
 

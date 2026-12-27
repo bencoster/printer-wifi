@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: BSD-3-Clause */
+#include <stdio.h>
 #include <string.h>
 #include "canon.h"
 #include "net.h"
@@ -39,6 +40,7 @@ int canon_status(const uint8_t *p, size_t len, char out[CANON_STATUS])
 {
 	size_t h = net_ip_header(p, &len), n;
 	const uint8_t *d = p + h + 8;
+	char call[21], *code;		/* "4,01,2103"; without an error "4,00,NO" */
 
 	if (!h || p[9] != 17 || len < h + 8 + HEAD || get16(p + h) != PORT)
 		return 0;
@@ -53,6 +55,9 @@ int canon_status(const uint8_t *p, size_t len, char out[CANON_STATUS])
 	n += word(d, len, "DWS:", ';', 30, out + n);
 	out[n++] = ' ';
 	n += word(d, len, "CIR:", ';', 80, out + n);
-	out[n] = '\0';
-	return strcmp(out, "- - - -") != 0;
+	out[n++] = ' ';
+	call[word(d, len, "DOC:", ';', sizeof(call) - 1, call)] = '\0';
+	code = strrchr(call, ',');
+	snprintf(out + n, 9, "%s", code && code[1] && strcmp(code, ",NO") ? code + 1 : "-");
+	return strcmp(out, "- - - - -") != 0;
 }

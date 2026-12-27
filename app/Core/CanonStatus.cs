@@ -10,11 +10,11 @@ public sealed record CanonStatus(string State, string Problem, IReadOnlyList<Ink
 {
     public string Text => Problem.Length > 0 ? Problem : State;
 
-    /// <summary>Takes the engine's four words: state, detail, warning codes, ink levels.</summary>
+    /// <summary>Takes the engine's five words: state, detail, warning codes, ink levels, support code.</summary>
     public static CanonStatus? Parse(string text)
     {
         var w = text.Split(' ');
-        if (w.Length != 4)
+        if (w.Length != 5)
             return null;
         var inks = new List<Ink>();
         foreach (var part in w[3].Split(','))
@@ -25,13 +25,14 @@ public sealed record CanonStatus(string State, string Problem, IReadOnlyList<Ink
             "idle" => "Ready",
             "processing" or "printing" => "Printing",
             "stopped" => "Stopped",
+            "notready" => "Not ready",
             "-" => "Connected",
             var other => Words(other),
         };
-        return new(state, ProblemOf(w[0].ToLowerInvariant(), w[1], inks), inks);
+        return new(state, ProblemOf(w[0].ToLowerInvariant(), w[1], w[4], inks), inks);
     }
 
-    static string ProblemOf(string state, string detail, List<Ink> inks)
+    static string ProblemOf(string state, string detail, string code, List<Ink> inks)
     {
         var empty = inks.Where(i => i.Level == 0).Select(i => i.Name.ToLowerInvariant()).ToList();
         var said = new List<string>();
@@ -40,8 +41,10 @@ public sealed record CanonStatus(string State, string Problem, IReadOnlyList<Ink
             var names = empty.Count == 1 ? empty[0] : string.Join(", ", empty.SkipLast(1)) + " and " + empty[^1];
             said.Add($"{char.ToUpperInvariant(names[0])}{names[1..]} ink is empty. Replace the tank.");
         }
+        if (code != "-" && !(empty.Count > 0 && code is ("1600" or "1688")))
+            said.Add(CanonCodes.Explain(code));
         // About ink, the levels say it better.
-        if (detail is not ("-" or "None" or "none") && !(detail.StartsWith("MarkerSupply") && (empty.Count > 0 || state != "stopped")))
+        else if (detail is not ("-" or "None" or "none") && !(detail.StartsWith("MarkerSupply") && (empty.Count > 0 || state != "stopped")))
             said.Add($"The printer says: {Words(detail).ToLowerInvariant()}.");
         else if (state == "stopped" && said.Count == 0)
             said.Add("The printer has stopped. Look at its lights.");

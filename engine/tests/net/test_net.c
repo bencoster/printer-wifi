@@ -118,13 +118,16 @@ static void test_canon(void)
 	memcpy(p + 28, head, 16);
 	memcpy(p + 44, xml, len - 16);
 	len = net_udp_build(p, len, it, 8611, us, 8611);
-	CHECK(canon_status(p, len, out) && !strcmp(out, "idle MarkerSupplyAttention 1570 PBK=100,GY=090,Y=070,BK=090,C=000,M=090"));
+	CHECK(canon_status(p, len, out) && !strcmp(out, "idle MarkerSupplyAttention 1570 PBK=100,GY=090,Y=070,BK=090,C=000,M=090 -"));
 	p[35] = 1;				/* it reports an error instead */
 	CHECK(!canon_status(p, len, out));
 	/* only a state; cut off anywhere; far too long */
 	memcpy(p + 28, head, 16);
 	memcpy(p + 44, "<ivec:status>a b", 16);
-	CHECK(canon_status(p, net_udp_build(p, 32, it, 8611, us, 8611), out) && !strcmp(out, "a_b - - -"));
+	CHECK(canon_status(p, net_udp_build(p, 32, it, 8611, us, 8611), out) && !strcmp(out, "a_b - - - -"));
+	memcpy(p + 28, head, 16);
+	memcpy(p + 44, "DOC:4,01,2103;", 14);		/* as the iP8700 sends it */
+	CHECK(canon_status(p, net_udp_build(p, 30, it, 8611, us, 8611), out) && !strcmp(out, "- - - - 2103"));
 	for (size_t n = 0; n < sizeof(xml) - 1; n++) {
 		memcpy(p + 28, head, 16);
 		memcpy(p + 44, xml, n);
@@ -136,7 +139,8 @@ static void test_canon(void)
 	memcpy(p + 144, "<ivec:status_detail>", 20);
 	memcpy(p + 344, "DWS:", 4);
 	memcpy(p + 444, "CIR:", 4);
-	CHECK(canon_status(p, net_udp_build(p, 616, it, 8611, us, 8611), out) && strlen(out) == 20 + 60 + 30 + 80 + 3);
+	memcpy(p + 604, "DOC:,", 5);
+	CHECK(canon_status(p, net_udp_build(p, 616, it, 8611, us, 8611), out) && strlen(out) == 20 + 60 + 30 + 80 + 4 + 8);
 }
 
 static void test_mdns(void)
