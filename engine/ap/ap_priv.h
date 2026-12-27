@@ -46,6 +46,7 @@ struct sta {
 	struct wpa_state_machine *wpa;
 	int authorized;
 	u16 drop_reason;
+	char why[64];			/* it leaves, for the event; empty: we stopped or it joins again */
 	u32 key_cookie, probe_cookie;	/* to recognise their reports */
 	unsigned probes;		/* unanswered questions whether it is there */
 	int has_tk;

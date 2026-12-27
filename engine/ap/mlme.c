@@ -336,8 +336,11 @@ void mlme_rx(struct ap *ap, const u8 *f, size_t len)
 		break;
 	case 0xa0:
 	case 0xc0:
-		if (s)
+		if (s) {
+			os_snprintf(s->why, sizeof(s->why), "it said goodbye (802.11 reason %u)",
+				    len >= HDR + 2 ? WPA_GET_LE16(f + HDR) : 0);
 			mlme_drop(s, 0);
+		}
 		break;
 	default:
 		if ((f[0] & 0x0c) == 0x08)

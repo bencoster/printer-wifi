@@ -276,7 +276,8 @@ enum wps_ap_result wps_ap_run(const struct wps_ap_config *cfg, char *device)
 
 	if (!name_ok(cfg->ssid, cfg->passphrase) || cfg->channel < 1 || cfg->channel > 13 ||
 	    cfg->window_sec < (cfg->stay ? -1 : 0) || cfg->window_sec > 120 || (cfg->stay && cfg->home_ssid) ||
-	    ((cfg->home_ssid || cfg->home_passphrase) && !name_ok(cfg->home_ssid, cfg->home_passphrase)))
+	    ((cfg->home_ssid || cfg->home_passphrase) && !name_ok(cfg->home_ssid, cfg->home_passphrase)) ||
+	    (cfg->home_ssid && (!cfg->home_maker || os_strlen(cfg->home_maker) < 2)))
 		return WPS_AP_BAD_CONFIG;
 	ap = calloc(1, sizeof(*ap));
 	event = CreateEventW(NULL, FALSE, FALSE, NULL);

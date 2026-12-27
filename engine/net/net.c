@@ -69,6 +69,21 @@ static void ip_build(uint8_t *p, size_t total, uint8_t proto, const uint8_t src[
 	put16(p + 10, fold(sum(0, p, 20)));
 }
 
+/* Puts the headers in front of the len bytes at p + 28. */
+static size_t udp_build(uint8_t *p, size_t len, const uint8_t src[4], unsigned from, const uint8_t dst[4], unsigned to)
+{
+	unsigned c;
+
+	put16(p + 20, from);
+	put16(p + 22, to);
+	put16(p + 24, (unsigned)len + 8);
+	put16(p + 26, 0);
+	ip_build(p, 28 + len, 17, src, dst);
+	c = fold(sum(sum(17 + (uint32_t)len + 8, p + 12, 8), p + 20, len + 8));
+	put16(p + 26, c ? c : 0xffff);
+	return 28 + len;
+}
+
 int net_is_dhcp_request(uint16_t type, const uint8_t *p, size_t len)
 {
 	size_t h = type == NET_IPV4 ? ip_header(p, &len) : 0;
@@ -155,15 +170,14 @@ static uint8_t *option(uint8_t *p, uint8_t code, const void *v, uint8_t n)
 	return p + 2 + n;
 }
 
-/* There is no router or DNS option: this network leads nowhere else, and so a
- * phone keeps using its mobile connection for the internet. */
+/* We name ourselves as router and DNS server although this network leads nowhere.
+ * Android counts a network without them as not connected, and leaves it. */
 static size_t dhcp_reply(struct net *n, const uint8_t *req, uint8_t type, const uint8_t *yours, uint8_t *out)
 {
 	static const uint8_t mask[4] = { 255, 255, 255, 0 }, all[4] = { 255, 255, 255, 255 }, zero[4];
 	const uint8_t *dst = all;
 	uint8_t *d = out + 28, *p = d + DHCP_MIN, t[4];
 	size_t len;
-	uint32_t s;
 
 	memset(out, 0, 28 + 300);
 	d[0] = 2;
@@ -190,16 +204,31 @@ static size_t dhcp_reply(struct net *n, const uint8_t *req, uint8_t type, const 
 			p = option(p, 51, t, 4);
 		}
 		p = option(p, 1, mask, 4);
+		p = option(p, 3, n->ip, 4);
+		p = option(p, 6, n->ip, 4);
 	}
 	*p++ = 255;
 	len = (size_t)(p - d) < 300 ? 300 : (size_t)(p - d);
-	put16(out + 20, 67);
-	put16(out + 22, 68);
-	put16(out + 24, (unsigned)len + 8);
-	ip_build(out, 28 + len, 17, n->ip, dst);
-	s = sum(sum(17 + (uint32_t)len + 8, out + 12, 8), out + 20, len + 8);
-	put16(out + 26, fold(s) ? fold(s) : 0xffff);
-	return 28 + len;
+	return udp_build(out, len, n->ip, 67, dst, 68);
+}
+
+/* Every name lookup is refused at once, so that nobody waits for an answer. */
+static size_t dns(struct net *n, const uint8_t *ip, const uint8_t *q, size_t len, unsigned port, uint8_t *out)
+{
+	size_t end = 12;
+
+	if (len < 12 || (q[2] & 0x80) || get16(q + 4) != 1)
+		return 0;
+	while (end < len && q[end] && q[end] < 64)
+		end += 1u + q[end];
+	if (end + 5 > len || q[end] || end > 12 + 254)
+		return 0;
+	end += 5;			/* the name's end, type and class */
+	memcpy(out + 28, q, end);
+	out[30] = (uint8_t)(0x80 | (q[2] & 0x79));	/* an answer */
+	out[31] = 5;					/* refused */
+	memset(out + 34, 0, 6);
+	return udp_build(out, end, n->ip, 53, ip + 12, port);
 }
 
 static size_t dhcp(struct net *n, const uint8_t from[6], const uint8_t *d, size_t len, uint8_t *out,
@@ -259,11 +288,30 @@ static size_t dhcp(struct net *n, const uint8_t from[6], const uint8_t *d, size_
 	}
 }
 
-static size_t arp(struct net *n, const uint8_t from[6], const uint8_t *p, size_t len, uint8_t *out)
+/* A device that was here before we restarted may go on using its address without
+ * asking again. Note it, so that nobody else is offered it. */
+static const struct net_lease *learn(struct net *n, const uint8_t from[6], const uint8_t ip[4])
+{
+	struct net_lease *l = by_ip(n, ip);
+
+	if (!l || l->state != FREE || find(n, from))
+		return NULL;
+	memset(l, 0, sizeof(*l));
+	memcpy(l->mac, from, 6);
+	l->state = GIVEN;
+	l->used = ++n->uses;
+	return l;
+}
+
+static size_t arp(struct net *n, const uint8_t from[6], const uint8_t *p, size_t len, uint8_t *out,
+		  const struct net_lease **given)
 {
 	static const uint8_t head[8] = { 0, 1, 8, 0, 6, 4, 0, 1 };
 
-	if (len < 28 || memcmp(p, head, 8) || memcmp(p + 24, n->ip, 4) || memcmp(p + 8, from, 6))
+	if (len < 28 || memcmp(p, head, 7) || p[7] < 1 || p[7] > 2 || memcmp(p + 8, from, 6))
+		return 0;
+	*given = learn(n, from, p + 14);
+	if (p[7] != 1 || memcmp(p + 24, n->ip, 4))
 		return 0;
 	memcpy(out, head, 8);
 	out[7] = 2;
@@ -280,13 +328,19 @@ size_t net_input(struct net *n, const uint8_t from[6], uint16_t type, const uint
 
 	*given = NULL;
 	if (type == NET_ARP)
-		return arp(n, from, p, len, reply);
+		return arp(n, from, p, len, reply, given);
 	if (type != NET_IPV4 || !(h = ip_header(p, &len)))
 		return 0;
 	if (net_is_dhcp_request(type, p, len)) {
 		size_t udp = get16(p + h + 4);
 
 		return udp < 8 || udp > len - h ? 0 : dhcp(n, from, p + h + 8, udp - 8, reply, given);
+	}
+	*given = learn(n, from, p + 12);
+	if (p[9] == 17 && len >= h + 8 && get16(p + h + 2) == 53 && !memcmp(p + 16, n->ip, 4)) {
+		size_t udp = get16(p + h + 4);
+
+		return udp < 8 || udp > len - h ? 0 : dns(n, p, p + h + 8, udp - 8, get16(p + h), reply);
 	}
 	/* ping */
 	if (p[9] != 1 || memcmp(p + 16, n->ip, 4) || len < h + 8 || p[h] != 8 || p[h + 1] || fold(sum(0, p + h, len - h)) ||

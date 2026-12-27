@@ -402,7 +402,8 @@ static void test_join(void)
 
 	/* a leaves and comes back */
 	put(&a, 0xc0, 0, AP, "\3\0", 2);
-	CHECK(wait_for(&events[WPS_AP_LEFT], 1, 1000) && join(&a) && dhcp(&a));
+	CHECK(wait_for(&events[WPS_AP_LEFT], 1, 1000) && strstr(last_who[WPS_AP_LEFT], "goodbye (802.11 reason 3)"));
+	CHECK(join(&a) && dhcp(&a));
 	finish(WPS_AP_STOPPED);
 }
 
@@ -476,7 +477,7 @@ static void test_leave(void)	/* times are short here: see data_fast.c */
 	Sleep(100);
 	CHECK(events[WPS_AP_LEFT] == 0);
 	deaf = 1;
-	CHECK(wait_for(&events[WPS_AP_LEFT], 1, 9000));
+	CHECK(wait_for(&events[WPS_AP_LEFT], 1, 9000) && strstr(last_who[WPS_AP_LEFT], "no answer, last seen awake"));
 	deaf = 0;
 	CHECK(join(&a) && wait_for(&events[WPS_AP_JOINED], 2, 1000));
 	unplugged = 1;

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: BSD-3-Clause
  * Joins hostapd's WPS registrar and EAP server to our stations. Follows
  * hostapd's src/ap/wps_hostapd.c and ieee802_1x.c, push button only. */
+#include <ctype.h>
 #include "ap_priv.h"
 #include "common/eapol_common.h"
 #include "common/ieee802_11_defs.h"
@@ -50,6 +51,19 @@ static int message_type(const u8 *eap, size_t len, u8 code, struct wps_parse_att
 
 /* Looks at the messages before the registrar does. M1 says, unencrypted, what
  * the device is. Returns 0 to turn the device away. */
+/* Is word a whole word in the maker's name? Capitals do not matter. */
+static int made_by(const struct wps_parse_attr *attr, const char *word)
+{
+	const char *m = (const char *)attr->manufacturer;
+	size_t len = m ? attr->manufacturer_len : 0, n = os_strlen(word);
+
+	for (size_t i = 0; i + n <= len; i++)
+		if (!os_strncasecmp(m + i, word, n) && (!i || !isalnum((unsigned char)m[i - 1])) &&
+		    (i + n == len || !isalnum((unsigned char)m[i + n])))
+			return 1;
+	return 0;
+}
+
 static int check_device(struct sta *s, const u8 *eap, size_t len)
 {
 	int home = s->ap->cfg->home_ssid != NULL;
@@ -70,8 +84,7 @@ static int check_device(struct sta *s, const u8 *eap, size_t len)
 	append(s->device, "", attr.model_name, attr.model_name_len);
 	append(s->device, "(", attr.dev_name, attr.dev_name_len);
 	ap_event(s->ap, WPS_AP_DEVICE, s->device);
-	s->approved = !home || (attr.manufacturer && attr.manufacturer_len >= 5 &&
-				!os_strncasecmp((const char *)attr.manufacturer, "Canon", 5));
+	s->approved = !home || made_by(&attr, s->ap->cfg->home_maker);
 	return s->approved;
 }
 

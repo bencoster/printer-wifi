@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: BSD-3-Clause
- * Milestone M3: give the Canon Wi-Fi details when its Wi-Fi button is pressed.
- * usage: wps_setup <rtw8821a_fw.bin> private | home  [log]
+ * Gives a printer Wi-Fi details when its Wi-Fi button is pressed.
+ * usage: wps_setup <rtw8821a_fw.bin> private | home  [log] [make=Canon]
  * private: details of a "Canon-Print" network with a new random password
- * home:    pick your network and type its password; it is not shown or saved */
+ * home:    pick your network and type its password; it is not shown or saved
+ * make:    who made the printer, one word: make=Epson. Only used with home */
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,6 +35,8 @@ static void on_event(void *ctx, enum wps_ap_event ev, const char *who)
 		break;
 	case WPS_AP_REFUSED:
 		printf("Refused: %s\n", who);
+		printf("If this is your printer, stop with Ctrl+C and start again with make= and one\n"
+		       "word of the maker's name shown here.\n");
 		break;
 	case WPS_AP_ATTEMPT_FAILED:
 		printf("That attempt failed. Still waiting.\n");
@@ -137,7 +140,8 @@ static int choose_home(const char *firmware, struct wps_ap_config *c, char *key,
 	if (read_password(key, size))
 		return -1;
 	c->home_passphrase = key;
-	printf("%s's password will be sent, encrypted, to one device that says it is a Canon.\n", c->home_ssid);
+	printf("%s's password will be sent, encrypted, to one device that says it was made by %s.\n",
+	       c->home_ssid, c->home_maker);
 	return 0;
 }
 
@@ -164,12 +168,22 @@ int main(int argc, char **argv)
 	int is_home = argc > 2 && !strcmp(argv[2], "home");
 
 	if (argc < 3 || (!is_home && strcmp(argv[2], "private"))) {
-		printf("usage: wps_setup <firmware> private | home  [log]\n");
+		printf("usage: wps_setup <firmware> private | home  [log] [make=Canon]\n");
 		return 2;
 	}
 	InitializeCriticalSection(&lock);
 	c.firmware = argv[1];
-	c.verbose = argc > 3 && !strcmp(argv[3], "log");
+	c.home_maker = "Canon";
+	for (int i = 3; i < argc; i++) {
+		if (!strcmp(argv[i], "log")) {
+			c.verbose = 1;
+		} else if (!strncmp(argv[i], "make=", 5) && strlen(argv[i]) >= 7) {
+			c.home_maker = argv[i] + 5;
+		} else {
+			printf("Not understood: %s\n", argv[i]);
+			return 2;
+		}
+	}
 	if (own_key_random(own) || (is_home && choose_home(argv[1], &c, home, sizeof(home)))) {
 		SecureZeroMemory(home, sizeof(home));
 		return 3;

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 560" role="img" font-family="-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><title>Which port do you need?</title><desc>Four porting tracks: same chip with another USB ID, another rtw88 USB chip, another maker&#x27;s USB chip, and PCI Express cards.</desc>
+<defs><marker id="a-own" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#38bdf8"/></marker><marker id="a-third" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a78bfa"/></marker><marker id="a-hw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fbbf24"/></marker><marker id="a-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#34d399"/></marker><marker id="a-air" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fb7185"/></marker><marker id="a-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a9b8cc"/></marker></defs>
+<rect width="1080" height="560" rx="18" fill="#0f172a"/>
+<text x="36" y="48" font-size="24" fill="#f1f5f9" font-weight="700" text-anchor="start">Which port do you need?</text>
+<text x="36" y="74" font-size="14" fill="#a9b8cc" font-weight="400" text-anchor="start">Find your adapter on the left. The further down, the more there is to build.</text>
+<text x="94" y="112" font-size="11" fill="#a9b8cc" font-weight="700" text-anchor="start">YOUR HARDWARE</text>
+<text x="510" y="112" font-size="11" fill="#a9b8cc" font-weight="700" text-anchor="start">WHAT CHANGES</text>
+<text x="858" y="112" font-size="11" fill="#a9b8cc" font-weight="700" text-anchor="start">SIZE OF THE JOB</text>
+<circle cx="60" cy="166" r="19" fill="#34d399"/>
+<text x="60" y="172" font-size="17" fill="#0f172a" font-weight="800" text-anchor="middle">A</text>
+<rect x="94" y="126" width="380" height="80" rx="10" fill="#1e293b" stroke="#34d399" stroke-width="1.6"/>
+<rect x="94" y="138" width="4" height="56" rx="2" fill="#34d399"/>
+<text x="112" y="152" font-size="15" fill="#f1f5f9" font-weight="650" text-anchor="start">Same chip, other label</text>
+<text x="112" y="172" font-size="12.5" fill="#a9b8cc" font-weight="400" text-anchor="start">RTL8811AU or RTL8821AU, other USB ID</text>
+<polyline points="476,166 508,166" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#a-ok)"/>
+<rect x="510" y="126" width="320" height="80" rx="10" fill="#1e293b" stroke="#34d399" stroke-width="1.6"/>
+<rect x="510" y="138" width="4" height="56" rx="2" fill="#34d399"/>
+<text x="528" y="152" font-size="15" fill="#f1f5f9" font-weight="650" text-anchor="start">driverctl.c</text>
+<text x="528" y="172" font-size="12.5" fill="#a9b8cc" font-weight="400" text-anchor="start">one ID</text>
+<text x="858" y="171" font-size="15" fill="#34d399" font-weight="650" text-anchor="start">Smallest</text>
+<circle cx="60" cy="264" r="19" fill="#38bdf8"/>
+<text x="60" y="270" font-size="17" fill="#0f172a" font-weight="800" text-anchor="middle">B</text>
+<rect x="94" y="224" width="380" height="80" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6"/>
+<rect x="94" y="236" width="4" height="56" rx="2" fill="#38bdf8"/>
+<text x="112" y="250" font-size="15" fill="#f1f5f9" font-weight="650" text-anchor="start">Other Realtek USB chip in rtw88</text>
+<text x="112" y="270" font-size="12.5" fill="#a9b8cc" font-weight="400" text-anchor="start">RTL8812AU first, then 8814AU, 8821CU, 8822BU ...</text>
+<polyline points="476,264 508,264" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#a-own)"/>
+<rect x="510" y="224" width="320" height="80" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6"/>
+<rect x="510" y="236" width="4" height="56" rx="2" fill="#38bdf8"/>
+<text x="528" y="250" font-size="15" fill="#f1f5f9" font-weight="650" text-anchor="start">rtw_glue.c, rtw_ap.c, firmware.c</text>
+<text x="528" y="270" font-size="12.5" fill="#a9b8cc" font-weight="400" text-anchor="start">plus upstream chip files</text>
+<text x="858" y="269" font-size="15" fill="#38bdf8" font-weight="650" text-anchor="start">Moderate to large</text>
+<circle cx="60" cy="362" r="19" fill="#a78bfa"/>
+<text x="60" y="368" font-size="17" fill="#0f172a" font-weight="800" text-anchor="middle">C</text>
+<rect x="94" y="322" width="380" height="80" rx="10" fill="#1e293b" stroke="#a78bfa" stroke-width="1.6"/>
+<rect x="94" y="334" width="4" height="56" rx="2" fill="#a78bfa"/>
+<text x="112" y="348" font-size="15" fill="#f1f5f9" font-weight="650" text-anchor="start">USB chip from another maker</text>
+<text x="112" y="368" font-size="12.5" fill="#a9b8cc" font-weight="400" text-anchor="start">MediaTek, Atheros and others</text>
+<polyline points="476,362 508,362" fill="none" stroke="#a78bfa" stroke-width="2" marker-end="url(#a-third)"/>
+<rect x="510" y="322" width="320" height="80" rx="10" fill="#1e293b" stroke="#a78bfa" stroke-width="1.6"/>
+<rect x="510" y="334" width="4" height="56" rx="2" fill="#a78bfa"/>
+<text x="528" y="348" font-size="15" fill="#f1f5f9" font-weight="650" text-anchor="start">a new backend for engine/radio</text>
+<text x="528" y="368" font-size="12.5" fill="#a9b8cc" font-weight="400" text-anchor="start">that meets radio.h</text>
+<text x="858" y="367" font-size="15" fill="#a78bfa" font-weight="650" text-anchor="start">Large</text>
+<circle cx="60" cy="460" r="19" fill="#fb7185"/>
+<text x="60" y="466" font-size="17" fill="#0f172a" font-weight="800" text-anchor="middle">D</text>
+<rect x="94" y="420" width="380" height="80" rx="10" fill="#1e293b" stroke="#fb7185" stroke-width="1.6"/>
+<rect x="94" y="432" width="4" height="56" rx="2" fill="#fb7185"/>
+<text x="112" y="446" font-size="15" fill="#f1f5f9" font-weight="650" text-anchor="start">PCI Express or M.2 card</text>
+<text x="112" y="466" font-size="12.5" fill="#a9b8cc" font-weight="400" text-anchor="start">any maker</text>
+<polyline points="476,460 508,460" fill="none" stroke="#fb7185" stroke-width="2" marker-end="url(#a-air)"/>
+<rect x="510" y="420" width="320" height="80" rx="10" fill="#1e293b" stroke="#fb7185" stroke-width="1.6"/>
+<rect x="510" y="432" width="4" height="56" rx="2" fill="#fb7185"/>
+<text x="528" y="446" font-size="15" fill="#f1f5f9" font-weight="650" text-anchor="start">a signed Windows kernel driver</text>
+<text x="528" y="466" font-size="12.5" fill="#a9b8cc" font-weight="400" text-anchor="start">for memory, DMA, interrupts; then B or C</text>
+<text x="858" y="465" font-size="15" fill="#fb7185" font-weight="650" text-anchor="start">A project of its own</text>
+<text x="36" y="540" font-size="12.5" fill="#a9b8cc" font-weight="400" text-anchor="start">engine/ap and engine/net stay as they are on every track. Only the original adapter has been tried.</text>
+</svg>

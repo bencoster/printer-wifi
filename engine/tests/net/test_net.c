@@ -82,8 +82,13 @@ static int dhcp(uint8_t who, int type, const uint8_t *want, const uint8_t *serve
 	CHECK(csum(out + 20, r - 20, csum(out + 12, 8, 17 + (uint32_t)r - 20)) == 0xffff);
 	CHECK(!memcmp(out + 28 + 4, "abcd", 4) && !memcmp(out + 28 + 28, mac, 6) && out[21] == 67 && out[23] == 68);
 	memcpy(got, out + 28 + 16, 4);
-	for (uint8_t *q = out + 268; *q != 255; q += 2 + q[1])
-		CHECK(*q != 3 && *q != 6);		/* no way out is promised */
+	{	/* Android wants a router and a DNS server, or it leaves */
+		int n_ours = 0;
+
+		for (uint8_t *q = out + 268; *q != 255; q += 2 + q[1])
+			n_ours += (*q == 3 || *q == 6) && q[1] == 4 && !memcmp(q + 2, n.ip, 4);
+		CHECK(n_ours == (out[270] == 6 ? 0 : 2));
+	}
 	return out[270];
 }
 
@@ -118,6 +123,21 @@ int main(void)
 		CHECK(dhcp((uint8_t)i, 3, b, n.ip, NULL) == 5 && b[3] < 10 + NET_LEASES);
 	}
 
+	/* a device that kept its address over our restart, without asking for it */
+	net_init(&n, US);
+	memcpy(p, "\0\1\10\0\6\4\0\1", 8);
+	memcpy(p + 8, dev, 6);
+	memcpy(p + 14, "\xc0\xa8\x4d\12", 4);
+	memcpy(p + 24, "\xc0\xa8\x4d\14", 4);
+	CHECK(input(dev, NET_ARP, p, 28) == 0 && given && !memcmp(given->mac, dev, 6));
+	CHECK(input(dev, NET_ARP, p, 28) == 0 && !given);
+	CHECK(dhcp(2, 1, NULL, NULL, NULL) == 2 && got[3] == 11);
+	CHECK(dhcp(1, 1, NULL, NULL, NULL) == 2 && got[3] == 10);
+	dev[5] = 9;			/* nor can another claim it that way */
+	memcpy(p + 8, dev, 6);
+	CHECK(input(dev, NET_ARP, p, 28) == 0 && !given);
+	dev[5] = 1;
+
 	/* ARP */
 	memcpy(p, "\0\1\10\0\6\4\0\1", 8);
 	memcpy(p + 8, dev, 6);
@@ -141,6 +161,15 @@ int main(void)
 	CHECK(!memcmp(out + 16, a, 4) && !memcmp(out + 12, n.ip, 4));
 	CHECK(input(dev, NET_IPV4, p, ip(p, 1, a, other, 65)) == 0);
 
+	/* a name lookup is refused at once */
+	memset(p, 0, sizeof(p));
+	memcpy(p + 20, "\x30\x39\0\65\0\45\0\0" "\xab\xcd\1\0\0\1\0\0\0\0\0\1" "\7example\3com\0\0\1\0\1", 37);
+	CHECK(input(dev, NET_IPV4, p, ip(p, 17, a, n.ip, 37)) == 57 && !memcmp(out + 28, "\xab\xcd\x81\5\0\1\0\0\0\0\0\0\7example", 20));
+	CHECK(out[21] == 53 && out[22] == 0x30 && out[23] == 0x39 && !memcmp(out + 16, a, 4));
+	CHECK(csum(out + 20, 37, csum(out + 12, 8, 17 + 37)) == 0xffff);
+	p[40] = 60;				/* a name longer than the packet */
+	CHECK(input(dev, NET_IPV4, p, ip(p, 17, a, n.ip, 37)) == 0);
+
 	/* damaged and random packets */
 	srand(5);
 	for (int i = 0; i < 300000; i++) {
@@ -152,7 +181,7 @@ int main(void)
 		if (len > 40 && rand() % 4) {
 			ip(q, rand() % 2 ? 17 : 1, ANY, n.ip, len - 20);
 			q[22] = 0;
-			q[23] = 67;
+			q[23] = rand() % 4 ? 67 : 53;
 			if (len > 300) {
 				size_t u = len - 20 - (size_t)(rand() % 3);
 

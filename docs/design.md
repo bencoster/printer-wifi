@@ -1,5 +1,8 @@
 # Printer Wi-Fi: native Windows design
 
+Why it was built this way, and what went wrong on the way. For how it works, with
+diagrams, see [architecture.md](architecture.md).
+
 Status: approved 2026-12-27, including both connection options.
 
 ## Goal
@@ -106,7 +109,7 @@ struct radio_cb {
 - WPS push-button only, PIN off, open for 2 minutes after a click in the app, and
   closed after the first device.
 - Any device nearby could answer an open WPS window, so home Wi-Fi details go only
-  to a device that identifies itself as a Canon. That can be faked; the app says
+  to a device that identifies itself as the make the user named (Canon by default). That can be faked; the app says
   which device received them.
 - The home password is typed by the user, kept in memory only for the setup, never
   logged or saved, and sent only inside WPS encryption.
@@ -204,7 +207,7 @@ radio's thread only fills a queue. hostapd's files are unmodified, and
 | At most 2 minutes by a clock the user cannot set back; ends once a device confirms | `ap_closed()`, `hostap_time.c`, `on_success()` |
 | If a device was sent the details but never confirmed, the result names it, and only that device may retry | `may_send()`, `wps_ap_run()` |
 | Two buttons pressed at once: nobody gets anything | hostapd's overlap check |
-| Home details go only to a device whose first WPS message says it is made by Canon. It must arrive in one piece, or the device is refused. The approval holds only for the exchange with that message's nonce | `check_device()`, `may_send()` |
+| Home details go only to a device whose first WPS message says it is of the make the user named (`home_maker`, compared as a whole word, so `Epson` fits "SEIKO EPSON CORPORATION"). It must arrive in one piece, or the device is refused. The approval holds only for the exchange with that message's nonce | `check_device()`, `may_send()` |
 | Passwords are never logged | hostapd hides keys; test `wps_ap_5` searches the log |
 
 Tried with the real iP8700 on 2026-12-27, `private`: it names itself "CANON INC."
@@ -230,7 +233,7 @@ private_net -> ap/wps_ap.c (stay = 1) -> radio.h -> adapter
                 |-- mlme.c   a device with an RSN element goes to WPA2, others to WPS
                 |-- wpa.c    joins hostapd's WPA2 code to our stations
                 |-- data.c   encryption, sleeping devices, traffic between devices
-                `-- net/net.c  DHCP, ARP and ping for our own address
+                `-- net/net.c  DHCP, ARP, ping and DNS refusal for our own address
 ```
 
 With `stay`, a finished or expired WPS window only raises an event; the network
@@ -240,7 +243,7 @@ runs until `wps_ap_stop()`. It is refused together with home network details.
 |---|---|
 | Nothing is sent to the group. Each device gets its own encrypted copy of a broadcast | Group frames are not acknowledged, and for sleeping devices they need exact timing by the chip |
 | Encryption in software (hostapd's CCMP code) | The chip's key memory stays unused, so there is less to get wrong; 11 Mbit/s is well within reach |
-| No router or DNS in the DHCP answer | The network leads nowhere, so a phone can keep using mobile data for the internet |
+| We name ourselves as router and DNS server, and refuse every lookup | Android wants both before it calls a network connected. The first version left them out, to say honestly that there is no way out |
 | Addresses 192.168.77.10 to .41; ours is .1. They are remembered only while it runs, but a device that asks for its old one gets it | |
 | At most 8 devices. A joined device is never pushed out by a newcomer | |
 | A silent device is asked whether it is there after 60 s, and dropped after 4 unanswered questions | The questions are also the proof of being connected in the 30-minute check |
@@ -252,22 +255,15 @@ requests are not passed on to other devices.
 
 **Not there yet:** the host PC itself is not on this network (Wintun, M6).
 
-## Other Realtek adapters
-
-Taken from the Linux 6.18 `rtw88` driver this app is built on. Only the RTL8811AU
-with USB ID `0BDA:A811` was tried; the app looks for that ID alone.
-
-| Chip | In that driver | Work to add it |
-|---|---|---|
-| RTL8811AU / RTL8821AU | Same code and firmware, 26 USB IDs | Small: accept the other IDs and test. The RTL8821AU's Bluetooth half needs care |
-| RTL8812AU | Shares the `rtw88xxa` code; own tables and firmware; 34 IDs | Moderate |
-| RTL8814AU | Own code and firmware, some shared; 14 IDs | Larger |
-| RTL8811CU / 8821CU, RTL8812BU / 8822BU, RTL8812CU / 8822CU, RTL8723DU | Own code and firmware; 14, 35, 6 and 2 IDs | Larger: newer start-up and beacon handling |
+Other adapters: see [hardware.md](hardware.md) and [porting.md](porting.md).
 
 ## Notable bugs
 
 | Symptom | Root cause | Fix |
 |---|---|---|
+| An Android phone left by itself a little over 3 minutes after joining, twice (802.11 reason 3) | The DHCP answer had no router and no DNS server. `LinkProperties.isIpv4Provisioned()` in Android requires both | `dhcp_reply()` names us as both, `dns()` refuses lookups; test `net` |
+| After a restart the printer was offered the address the phone was still using, and had to ask for another | Addresses are remembered only while the program runs, and a phone may keep its own without asking again | `learn()` in `net.c` notes addresses seen in ARP and IP traffic; test `net` |
+| "Left" in the log did not say why, so a phone that left could not be told from one we dropped | The event had only the address | The reason is part of the event: goodbye with its 802.11 reason, or no answer and whether it was asleep |
 | The home password could reach a second device if the first took it but never confirmed (found in review) | hostapd reports success only after the confirmation | `may_send()` reserves the details for one device before sending |
 | A discarded M1 saying "Canon" vouched for another M1 | Approval belonged to the device, not to the exchange | Approval is tied to the nonce in M1 and checked again at M8 |
 | Constant traffic kept the window open | hostapd's Windows event loop serves a signalled event before its timers | Frames are handled in batches from a timer |

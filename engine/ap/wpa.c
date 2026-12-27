@@ -34,6 +34,7 @@ static void drop_later(void *ctx, void *unused)
 	struct sta *s = ctx;
 
 	(void)unused;
+	os_snprintf(s->why, sizeof(s->why), "the handshake failed (802.11 reason %u)", s->drop_reason);
 	mlme_drop(s, s->drop_reason);
 }
 
@@ -60,12 +61,12 @@ static void on_psk_failure(void *ctx, const u8 *addr)
 static void on_set_eapol(void *ctx, const u8 *addr, wpa_eapol_variable var, int value)
 {
 	struct sta *s = mlme_find(ctx, addr);
-	char who[18];
+	char who[DEVICE_LEN];
 
 	if (!s || var != WPA_EAPOL_authorized || s->authorized == !!value)
 		return;
 	s->authorized = !!value;
-	os_snprintf(who, sizeof(who), MACSTR, MAC2STR(addr));
+	os_snprintf(who, sizeof(who), MACSTR "%s%s", MAC2STR(addr), !value && s->why[0] ? " " : "", value ? "" : s->why);
 	ap_event(ctx, value ? WPS_AP_JOINED : WPS_AP_LEFT, who);
 }
 

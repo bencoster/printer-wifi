@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: BSD-3-Clause
- * The private network's own address: hands out addresses (DHCP), and answers ARP
- * and ping. Only packets in and out; no radio, no clock, no threads. */
+ * The private network's own address: hands out addresses (DHCP), answers ARP
+ * and ping, and refuses name lookups (DNS). Only packets in and out; no radio, no clock, no threads. */
 #ifndef PRINTERWIFI_NET_H
 #define PRINTERWIFI_NET_H
 #include <stddef.h>
@@ -26,7 +26,8 @@ struct net {
 void net_init(struct net *n, const uint8_t mac[6]);
 /* Handles a packet that was sent to us or to everyone. type is NET_ARP or
  * NET_IPV4. Returns the length of a reply of the same type for that device, or 0.
- * *given is set to the lease when this confirmed an address, else to NULL. */
+ * *given is set to the lease when this confirmed an address, or showed that the
+ * device already uses one, else to NULL. */
 size_t net_input(struct net *n, const uint8_t from[6], uint16_t type, const uint8_t *p, size_t len,
 		 uint8_t reply[NET_REPLY_MAX], const struct net_lease **given);
 void net_lease_ip(const struct net *n, const struct net_lease *l, uint8_t ip[4]);

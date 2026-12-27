@@ -311,6 +311,7 @@ static struct wps_ap_config config(int home)
 {
 	struct wps_ap_config c = { "fw", "Canon-Print", KEY, home ? "Home Net" : NULL, home ? HOME_KEY : NULL, 6, 10 };
 
+	c.home_maker = home ? "Canon" : NULL;
 	dev = (struct device){ "Canon Inc." };
 	memcpy(dev.mac, PRN, 6);
 	return c;
@@ -368,6 +369,20 @@ static void test_home(void)
 	dev.maker = "Acme";
 	CHECK(run(&c, press_twice, who) == WPS_AP_DONE && n_got == 1);
 	CHECK(events[WPS_AP_REFUSED] == 1 && !strncmp(last_who[WPS_AP_REFUSED], "Acme", 4) && !strncmp(who, "Canon", 5));
+
+	/* other makes, by a whole word of the name */
+	c = config(1);
+	c.home_maker = "epson";
+	dev.maker = "SEIKO EPSON CORPORATION";
+	CHECK(run(&c, press_button, who) == WPS_AP_DONE && n_got == 1 && !strncmp(who, "SEIKO", 5));
+	c = config(1);
+	c.home_maker = "HP";
+	c.window_sec = 2;
+	dev.maker = "SHPrint";
+	CHECK(run(&c, press_button, who) == WPS_AP_TIMEOUT && n_got == 0 && events[WPS_AP_REFUSED] == 1);
+	c = config(1);			/* the make must be named */
+	c.home_maker = NULL;
+	CHECK(run(&c, NULL, NULL) == WPS_AP_BAD_CONFIG);
 
 	/* nor may it hide its make by sending M1 in pieces */
 	c = config(1);

@@ -202,6 +202,8 @@ void data_tick(struct ap *ap)
 		if (!s->used || (s->sm && !ap_closed(ap)) || !os_reltime_expired(&now, &s->seen, IDLE_SEC + PROBE_SEC * (int)s->probes))
 			continue;
 		if (!s->authorized || s->probes == PROBES) {
+			os_snprintf(s->why, sizeof(s->why), "no answer, %s, %d packets waiting",
+				    s->sleeping ? "last seen asleep" : "last seen awake", s->n_held);
 			mlme_drop(s, WLAN_REASON_DISASSOC_DUE_TO_INACTIVITY);
 			continue;
 		}
