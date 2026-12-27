@@ -77,7 +77,7 @@ the adapter.
 | M3 Push button | Passed: the iP8700 took the details on the first try |
 | M4 Home Wi-Fi | Joined, and reports its status there. A finished print is not confirmed |
 | M5 Private network | Passed: an Android phone and the iP8700 stayed joined together for 30 minutes. The phone left by itself after 36 |
-| M6 Private printing | Started: the iP8700 announces itself on the network as a printer. No page printed yet |
+| M6 Private printing | Started: a phone sent a whole photo (1.95 MB in 9 s, nothing lost) to the iP8700, which then stopped with an empty ink tank. No full page yet |
 | M7 App and installer | The tray app runs the network. No installer or home Wi-Fi setup in it yet |
 
 ## Build and test

@@ -12,6 +12,11 @@
 #define REPORT_TIMEOUT_MS 1000
 #define REPORT_LATE_MS 3000	/* a number is not used again before this */
 
+/* Bits of the descriptor's word 4 that rtw88 does not use. */
+#define DESC_W4_RETRY_LIMIT_ENABLE BIT(17)
+#define DESC_W4_RETRY_LIMIT GENMASK(23, 18)
+#define PROBE_RESP_RETRIES 4
+
 static const struct rtw_vif_port port0 = {
 	.mac_addr = { .addr = 0x0610 },
 	.bssid = { .addr = 0x0618 },
@@ -62,6 +67,11 @@ static int send_skb(struct rtw_dev *rtwdev, struct rtw_tx_pkt_info *info, struct
 		return -EINVAL;
 	memset(skb_push(skb, desc), 0, desc);
 	rtw_tx_fill_tx_desc(rtwdev, info, skb);
+	/* A searching device has often left our channel. The chip's usual 48
+	 * tries take 0.1 s, and everything else waits behind them. */
+	if (info->qsel == TX_DESC_QSEL_MGMT && skb->data[desc] == 0x50)
+		((struct rtw_tx_desc *)skb->data)->w4 |= cpu_to_le32(DESC_W4_RETRY_LIMIT_ENABLE) |
+			le32_encode_bits(PROBE_RESP_RETRIES, DESC_W4_RETRY_LIMIT);
 	rtw_tx_fill_txdesc_checksum(rtwdev, info, skb->data);
 	ret = usb_bulk_write(to_glue(rtwdev)->usb, (u8)pipe, skb->data, skb->len);
 	skb_pull(skb, desc);

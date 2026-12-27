@@ -32,7 +32,8 @@ no claim is made that it is the cheapest one.
 | Both come back by themselves after a restart | Yes, within 11 seconds |
 | Both stay for 30 minutes | Yes, in one run of 30 minutes. The phone left by itself after 36 minutes (802.11 reason 3), cause unknown; the printer was still there. Nothing was printed meanwhile |
 | The printer announces itself on the private network | Yes: IPP and AirPrint (`_universal._sub._ipp`), heard by the engine |
-| A page printed over the private network | **Not tested yet** |
+| A photo sent from a phone to the iP8700 over the private network | Yes: 1.95 MB in 9 s, nothing lost or resent |
+| A full page printed over the private network | Not yet: the first try stopped after 2 cm, cause not recorded; the second was stopped by the printer, whose cyan tank was empty |
 | A page printed over the home network | **Not confirmed:** one photo was started and stopped by a printer error, probably an empty ink tank |
 
 ## Printers

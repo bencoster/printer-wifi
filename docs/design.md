@@ -265,6 +265,7 @@ Other adapters: see [hardware.md](hardware.md) and [porting.md](porting.md).
 
 | Symptom | Root cause | Fix |
 |---|---|---|
+| All data stood still for up to a second whenever a phone nearby searched for networks | The chip tried each search reply 48 times (0.1 s) although the phone had already changed channel, and everything else waited behind it | Search replies get 4 tries (`rtw_ap.c`); longest failed reply 16 ms instead of 1016 ms; test `radio_tx` |
 | The iP8700 answered "are you a printer?" but was not recognised | Its answer gives the name only as a reference to an earlier place in the packet, and `mdns.c` expected it written out | `follow()`; test `net` has the same form of packet |
 | The hand and the printed page stood still in the app's help | A storyboard does not reach a named transform | Animate it through the element that has it (`HelpPage.xaml.cs`) |
 | An Android phone left by itself a little over 3 minutes after joining, twice (802.11 reason 3) | The DHCP answer had no router and no DNS server. `LinkProperties.isIpv4Provisioned()` in Android requires both | `dhcp_reply()` names us as both, `dns()` refuses lookups; test `net`. With it the phone stayed 36 minutes in one run, then left with the same reason; why is not known |

@@ -141,6 +141,7 @@ program shows the address next to `Address:` when the printer joins, for example
 | `Refused: ...` | The printer is of another make. See **Not a Canon?** above |
 | Done, but the printer is not on the home network | Most often a mistyped password, or a network that is 5 GHz or WPA3 only. Run it again |
 | `Wrong password` for a phone | Phones like to start with a capital letter. Use the eye symbol to check |
+| The page comes out unfinished and the phone says the printer is blocked | The printer has stopped by itself: look at its lights. On a Canon, an empty ink tank does this. Replace the tank, then print again |
 | A phone keeps leaving Canon-Print | It prefers a network with internet. Turn off "switch to mobile data" or "auto-reconnect" for its other networks while you print. The log says why it left |
 
 ## Give the adapter back to Windows

@@ -243,6 +243,7 @@ int main(void)
 		sum ^= last[2 * i] | last[2 * i + 1] << 8;
 	CHECK(sum == 0);
 	CHECK(word(2) >> 19 & 1);			/* ask for a report */
+	CHECK((word(4) >> 17 & 0x7f) == (4 << 1 | 1));	/* few tries: others wait behind it */
 	CHECK(statuses == 0);
 	report(g, 0, 1);
 	CHECK(statuses == 1 && last_cookie == 77 && last_ack == 1);
@@ -250,6 +251,15 @@ int main(void)
 	CHECK((word(6) & 0xfff) == 1 << 2);		/* the number the report returns */
 	report(g, 1, 1);
 	test_reports(g, f, n);
+
+	/* other frames keep the chip's own number of tries */
+	f[0] = 0x08;
+	CHECK(rtw_glue_tx(g, f, n, 78) == 0 && !(word(4) >> 17 & 0x7f));
+	f[0] = 0xb0;
+	CHECK(rtw_glue_tx(g, f, n, 78) == 0 && !(word(4) >> 17 & 0x7f));
+	f[0] = 0x50;
+	rtw_glue_tx_abort(g);
+	age(g, 5000);
 
 	/* a USB failure is returned and leaves nothing pending */
 	fail_write = 1;
