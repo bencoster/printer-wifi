@@ -33,4 +33,9 @@ size_t net_input(struct net *n, const uint8_t from[6], uint16_t type, const uint
 void net_lease_ip(const struct net *n, const struct net_lease *l, uint8_t ip[4]);
 /* 1 for a message to a DHCP server. These go to us, not to the other devices. */
 int net_is_dhcp_request(uint16_t type, const uint8_t *p, size_t len);
+/* For whole IPv4 packets that are not fragments: the header's length, else 0. *len
+ * becomes the packet's own length. */
+size_t net_ip_header(const uint8_t *p, size_t *len);
+/* Puts IPv4 and UDP headers in front of the len bytes at p + 28. */
+size_t net_udp_build(uint8_t *p, size_t len, const uint8_t src[4], unsigned from, const uint8_t dst[4], unsigned to);
 #endif

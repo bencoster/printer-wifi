@@ -22,6 +22,8 @@ enum wps_ap_event {
 	WPS_AP_JOINED,
 	WPS_AP_ADDRESS,		/* it was given an address; who: address, IP address, name */
 	WPS_AP_LEFT,		/* who: address and why */
+	WPS_AP_ON_AIR,		/* the network can be seen and joined */
+	WPS_AP_PRINTER,		/* a joined device is a printer; who: address, IP address, name */
 };
 
 enum wps_ap_result {
@@ -54,4 +56,7 @@ struct wps_ap_config {
 enum wps_ap_result wps_ap_run(const struct wps_ap_config *cfg, char *device);
 /* Ends wps_ap_run() early, from any thread. */
 void wps_ap_stop(void);
+/* With stay: opens the push-button window (again) for 2 minutes, from any thread.
+ * Does nothing while one is open. */
+void wps_ap_open_window(void);
 #endif

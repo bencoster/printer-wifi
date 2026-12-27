@@ -1,0 +1,18 @@
+<Window x:Class="PrinterWifi.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Printer Wi-Fi" Width="940" Height="660"
+        MinWidth="820" MinHeight="560" WindowStartupLocation="CenterScreen" Background="{StaticResource Tray}"
+        FontFamily="Segoe UI" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Grid x:Name="Root" Background="{StaticResource Tray}">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="176"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border Background="{StaticResource Body}">
+      <StackPanel Margin="0,26,0,0">
+        <TextBlock Text="Printer Wi-Fi" FontFamily="{StaticResource Label}" FontSize="21" Foreground="White" Margin="26,0,0,24"/>
+        <RadioButton x:Name="NavNetwork" Style="{StaticResource Nav}" Content="Network" Tag="network" Checked="OnNav"/>
+        <RadioButton x:Name="NavPrinters" Style="{StaticResource Nav}" Content="Printers" Tag="printers" Checked="OnNav"/>
+        <RadioButton x:Name="NavHelp" Style="{StaticResource Nav}" Content="Help" Tag="help" Checked="OnNav"/>
+        <RadioButton x:Name="NavSettings" Style="{StaticResource Nav}" Content="Settings" Tag="settings" Checked="OnNav"/>
+      </StackPanel>
+    </Border>
+    <ContentControl x:Name="Page" Grid.Column="1" Focusable="False"/>
+  </Grid>
+</Window>

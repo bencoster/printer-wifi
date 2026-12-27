@@ -400,6 +400,33 @@ static void test_join(void)
 		CHECK(type == 0);			/* only our question whether it is there */
 	CHECK(events[WPS_AP_JOINED] == 2);
 
+	/* a printer is asked, and recognised */
+	{
+		static const char yes[] = "\0\0\x84\0\0\0\0\1\0\0\0\0\4_ipp\4_tcp\5local\0\0\x0c\0\1\0\0\0\x78\0\x0e\x0b" "Test iP8700\xc0\x0c";
+		int asked = 0;
+
+		CHECK(events[WPS_AP_ON_AIR] == 1 && !events[WPS_AP_PRINTER]);
+		while (!asked && get_data(&b, from, &type, p, 11000))
+			asked = type == 0x0800 && p[8] == 255 && !memcmp(p + 16, "\xe0\0\0\xfb", 4) && !memcmp(p + 41, "_ipp", 4);
+		CHECK(asked);
+		memset(p, 0, 28);
+		p[20] = p[22] = 0x14; p[21] = p[23] = 0xe9;
+		WPA_PUT_BE16(p + 24, 8 + sizeof(yes) - 1);
+		memcpy(p + 28, yes, sizeof(yes) - 1);
+		n = ip_packet(p, 17, b.ip, (u8 *)"\xe0\0\0\xfb", 8 + sizeof(yes) - 1);
+		send_data(&b, ALL, 0x0800, p, n, 1);
+		send_data(&b, ALL, 0x0800, p, n, 1);
+		CHECK(wait_for(&events[WPS_AP_PRINTER], 1, 1000) && strstr(last_who[WPS_AP_PRINTER], "Test iP8700"));
+	}
+
+	/* the push-button window can be opened while they are here, more than once */
+	CHECK(!events[WPS_AP_OPEN]);
+	wps_ap_open_window();
+	CHECK(wait_for(&events[WPS_AP_OPEN], 1, 1000));
+	wps_ap_open_window();
+	Sleep(100);
+	CHECK(events[WPS_AP_OPEN] == 1 && !events[WPS_AP_CLOSED] && events[WPS_AP_PRINTER] == 1);
+
 	/* a leaves and comes back */
 	put(&a, 0xc0, 0, AP, "\3\0", 2);
 	CHECK(wait_for(&events[WPS_AP_LEFT], 1, 1000) && strstr(last_who[WPS_AP_LEFT], "goodbye (802.11 reason 3)"));

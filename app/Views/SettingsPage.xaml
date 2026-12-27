@@ -1,0 +1,44 @@
+<UserControl x:Class="PrinterWifi.Views.SettingsPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="36,30,36,30" MaxWidth="620" HorizontalAlignment="Left">
+      <TextBlock Style="{StaticResource H1}" Text="Settings"/>
+
+      <TextBlock Style="{StaticResource H2}" Text="Starting"/>
+      <CheckBox x:Name="WithWindows" Content="Open Printer Wi-Fi when I sign in to Windows" Click="OnWithWindows"/>
+      <CheckBox x:Name="StartNet" Content="Start the network when Printer Wi-Fi opens" Click="OnStartNet"/>
+
+      <TextBlock Style="{StaticResource H2}" Text="Network"/>
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="250"/><ColumnDefinition Width="140"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,14,0"><Label Content="_Name" Target="{Binding ElementName=NetName}" Padding="0,0,0,4"/><TextBox x:Name="NetName" MaxLength="32"/></StackPanel>
+        <StackPanel Grid.Column="1" Margin="0,0,14,0"><Label Content="_Channel" Target="{Binding ElementName=Channel}" Padding="0,0,0,4"/><ComboBox x:Name="Channel" FontSize="14" Padding="8,6"/></StackPanel>
+        <Button Grid.Column="2" Content="Save network" VerticalAlignment="Bottom" Click="OnSaveNetwork"/>
+      </Grid>
+      <TextBlock x:Name="NetNote" Style="{StaticResource Text}" Margin="0,8,0,0" Text="After a new name, every device has to join again. Change the channel only if the connection is poor: 1, 6 and 11 overlap least with others."/>
+      <Button x:Name="NewPassword" Content="Make a new password" HorizontalAlignment="Left" Margin="0,12,0,0" Click="OnNewPassword"/>
+      <TextBlock x:Name="PasswordNote" Style="{StaticResource Text}" Margin="0,8,0,0" Text="Printers and phones then have to join again."/>
+
+      <TextBlock Style="{StaticResource H2}" Text="Finding printers"/>
+      <Label Content="_Also search these addresses" Target="{Binding ElementName=Range}" Padding="0,0,0,4"/>
+      <StackPanel Orientation="Horizontal">
+        <TextBox x:Name="Range" Width="236"/>
+        <Button Content="Save addresses" Margin="14,0,0,0" Click="OnSaveRange"/>
+      </StackPanel>
+      <TextBlock x:Name="RangeNote" Style="{StaticResource Text}" Margin="0,8,0,0" Text="Needed only if your home Wi-Fi uses other addresses than this PC. Example: 10.0.0.x"/>
+
+      <TextBlock Style="{StaticResource H2}" Text="Wi-Fi adapter"/>
+      <TextBlock x:Name="Adapter" Style="{StaticResource Text}"/>
+      <WrapPanel Margin="0,10,0,0">
+        <Button x:Name="Use" Content="Use it for Printer Wi-Fi" Margin="0,0,10,8" Click="OnUse"/>
+        <Button x:Name="GiveBack" Content="Give it back to Windows" Margin="0,0,10,8" Click="OnGiveBack"/>
+      </WrapPanel>
+      <TextBlock x:Name="Firmware" Style="{StaticResource Text}" Margin="0,8,0,0"/>
+      <Button x:Name="GetFirmware" Content="Open the download page" HorizontalAlignment="Left" Margin="0,10,0,0" Click="OnGetFirmware"/>
+
+      <TextBlock Style="{StaticResource H2}" Text="Log"/>
+      <TextBlock Style="{StaticResource Text}" Text="Lists devices that joined and left, with their hardware addresses. It never has the password."/>
+      <Button Content="Open the log" HorizontalAlignment="Left" Margin="0,10,0,0" Click="OnLog"/>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

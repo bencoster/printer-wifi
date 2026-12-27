@@ -1,8 +1,7 @@
 # User guide
 
 From a USB stick in its box to a printer on Wi-Fi. No experience with networks
-needed, but the programs run in a terminal and have to be built first: there is no
-installer yet.
+needed, but the programs have to be built first: there is no installer yet.
 
 **You need**
 - Windows 10 or 11, 64-bit
@@ -86,6 +85,12 @@ refused, the program shows what the printer calls itself; use a word from that. 
 printers, for example, may say `HP` or `Hewlett`.
 
 ## 3b. Or run the private network
+
+**With the app:** build and start it as [described here](app.md#build-and-run). Choose
+**Add a printer** and hold the printer's Wi-Fi button. Then point your phone's camera
+at the code. The app's Help page shows this in motion.
+
+**In a terminal:**
 
 ```powershell
 mkdir state, logs

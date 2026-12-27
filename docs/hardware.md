@@ -31,6 +31,7 @@ no claim is made that it is the cheapest one.
 | The printer joins the private network | Yes, about 6 seconds after taking the details |
 | Both come back by themselves after a restart | Yes, within 11 seconds |
 | Both stay for 30 minutes | Yes, in one run of 30 minutes. The phone left by itself after 36 minutes (802.11 reason 3), cause unknown; the printer was still there. Nothing was printed meanwhile |
+| The printer announces itself on the private network | Yes: IPP and AirPrint (`_universal._sub._ipp`), heard by the engine |
 | A page printed over the private network | **Not tested yet** |
 | A page printed over the home network | **Not confirmed:** one photo was started and stopped by a printer error, probably an empty ink tank |
 

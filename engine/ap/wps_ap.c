@@ -22,7 +22,7 @@ static SRWLOCK lock = SRWLOCK_INIT;
 static struct {
 	HANDLE event;		/* NULL when not running */
 	struct item *head, **tail;
-	int count, stop;
+	int count, stop, open;	/* what other threads ask for */
 	int busy;		/* on_queue() is due and needs no signal */
 	u8 bssid[6];
 } q;
@@ -112,6 +112,26 @@ void wps_ap_stop(void)
 	ReleaseSRWLockExclusive(&lock);
 }
 
+void wps_ap_open_window(void)
+{
+	AcquireSRWLockExclusive(&lock);
+	q.open = 1;
+	if (q.event)
+		SetEvent(q.event);
+	ReleaseSRWLockExclusive(&lock);
+}
+
+static int open_asked(void)
+{
+	int open;
+
+	AcquireSRWLockExclusive(&lock);
+	open = q.open;
+	q.open = 0;
+	ReleaseSRWLockExclusive(&lock);
+	return open;
+}
+
 void ap_event(struct ap *ap, enum wps_ap_event ev, const char *who)
 {
 	if (ap->finished)
@@ -166,6 +186,27 @@ int ap_update_beacon(struct ap *ap)
 	return n && !radio_set_beacon(buf, n, BEACON_TU) ? 0 : -1;
 }
 
+static void on_window_end(void *ctx, void *unused)
+{
+	(void)unused;
+	ap_finish(ctx, WPS_AP_TIMEOUT, 0);
+}
+
+static int open_window(struct ap *ap)
+{
+	int sec = ap->cfg->window_sec > 0 ? ap->cfg->window_sec : 120;
+
+	eloop_cancel_timeout(on_window_end, ap, NULL);
+	ap->sent = 0;
+	ap->device[0] = '\0';
+	os_get_reltime(&ap->deadline);
+	ap->deadline.sec += sec;
+	ap->window_over = 0;
+	if (reg_open_window(ap) || eloop_register_timeout((unsigned)sec, 0, on_window_end, ap, NULL))
+		return -1;
+	return 0;
+}
+
 static void on_queue(void *ctx, void *unused)
 {
 	struct ap *ap = ctx;
@@ -176,6 +217,12 @@ static void on_queue(void *ctx, void *unused)
 		if (stop_asked()) {
 			ap_finish(ap, WPS_AP_STOPPED, 0);
 			return;
+		}
+		if (open_asked() && ap->cfg->stay && ap->window_over && !ap->finished) {
+			if (open_window(ap))		/* two buttons were pressed just now */
+				ap_finish(ap, WPS_AP_OVERLAP, 0);
+			else
+				ap_event(ap, WPS_AP_OPEN, "");
 		}
 		if (i == BATCH) {
 			if (eloop_register_timeout(0, 0, on_queue, ap, NULL))
@@ -205,12 +252,6 @@ static void on_signal(void *ctx, void *unused)
 		ap_finish(ctx, WPS_AP_RADIO, 0);
 }
 
-static void on_window_end(void *ctx, void *unused)
-{
-	(void)unused;
-	ap_finish(ctx, WPS_AP_TIMEOUT, 0);
-}
-
 /* Notices an unplugged adapter while nothing else is going on. */
 static void on_tick(void *ctx, void *unused)
 {
@@ -235,7 +276,7 @@ static int name_ok(const char *ssid, const char *key)
 static enum wps_ap_result session(struct ap *ap)
 {
 	const struct wps_ap_config *cfg = ap->cfg;
-	int window = cfg->window_sec ? cfg->window_sec : 120;
+	int window = cfg->window_sec >= 0;
 
 	if (radio_get_mac(ap->bssid))
 		return WPS_AP_RADIO;
@@ -247,16 +288,15 @@ static enum wps_ap_result session(struct ap *ap)
 		return WPS_AP_BAD_CONFIG;
 	if (radio_set_channel(cfg->channel) || radio_set_bssid(ap->bssid))
 		return WPS_AP_RADIO;
-	os_get_reltime(&ap->deadline);
-	ap->deadline.sec += window;
-	ap->window_over = window < 0;
-	if (window > 0 &&
-	    (reg_open_window(ap) || eloop_register_timeout((unsigned)window, 0, on_window_end, ap, NULL)))
+	ap->window_over = 1;
+	if (window && open_window(ap))
 		return WPS_AP_BAD_CONFIG;
 	ap->on_air = 1;
 	if (ap_update_beacon(ap))
 		return WPS_AP_RADIO;
-	if (window > 0)
+	if (cfg->stay)
+		ap_event(ap, WPS_AP_ON_AIR, "");
+	if (window)
 		ap_event(ap, WPS_AP_OPEN, "");
 	if (eloop_register_event(q.event, sizeof(q.event), (eloop_event_handler)on_signal, ap, NULL) ||
 	    eloop_register_timeout(1, 0, on_tick, ap, NULL))

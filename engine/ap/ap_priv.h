@@ -53,6 +53,7 @@ struct sta {
 	u8 tk[16];
 	u64 tx_pn, rx_pn[17];		/* counters: received without, and per, priority */
 	int sleeping, n_held;
+	int printer;			/* it said so */
 	struct held *held;		/* waiting for it to wake up */
 };
 
@@ -71,6 +72,7 @@ struct ap {
 	u8 pmk[PMK_BYTES];
 	struct net net;
 	u16 tim;			/* bit n: something waits for device number n */
+	unsigned ticks;			/* seconds on the air */
 	struct os_reltime deadline;
 	int sent;			/* the details went out, to this address: */
 	u8 sent_to[6], sent_wps_mac[6];

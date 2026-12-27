@@ -16,6 +16,8 @@ user mode on Windows. Read this file, then only the document your task needs.
 cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER="C:/Program Files/LLVM/bin/clang.exe" -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build
 ctest --test-dir build -j8 --output-on-failure
+.\build-app.ps1                    # the tray app, into dist\PrinterWifi
+dotnet run --project app-tests     # its tests
 ```
 
 The tests need no adapter and take under half a minute. Run one group by hand with a
@@ -30,6 +32,7 @@ case number, for example `build\test_private_net.exe 1`.
 | `engine/radio/`, `engine/usb/` | Chip and USB | rtw88, the shim |
 | `engine/linux_shim/` | Linux functions the driver expects | Windows |
 | `engine/tools/` | The programs | all of the above |
+| `app/`, `app-tests/` | The [tray app](docs/app.md) and its tests | `printerwifi-engine`, over a pipe |
 | `third_party/` | Upstream files | - |
 
 ## Rules
@@ -41,8 +44,10 @@ case number, for example `build\test_private_net.exe 1`.
    have to, the contract is wrong: propose a change to `radio.h` first.
 4. **Treat every length from the air or the USB as hostile.** Add a test with a
    damaged input for each new parser.
-5. **Never log, print or commit passwords or keys.** `private_net` shows its own
-   network's password on screen for the user, and that is the only exception. Tests
+5. **Never log, print or commit passwords or keys.** `private_net` and
+   the app show their own network's password on screen for the user, and
+   `printerwifi-engine` gives it to the app through a pipe. There is no other exception.
+   Take pictures of the app only with `--picture`, which uses a made-up password. Tests
    search the log for keys; keep them passing.
 6. **Only `may_send()` in `wps_reg.c` decides whether Wi-Fi details go out.** Do not
    add a second path. Push button only; no PIN.

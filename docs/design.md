@@ -66,7 +66,7 @@ its own address on that network.
 ## Architecture
 
 ```
-PrinterWifi.App (WPF, .NET 8, tray)
+PrinterWifi.App (WPF, .NET 8, tray)      as built, a child on a pipe: see app.md
         | named pipe: status, start/stop, open WPS window
 printerwifi-engine (C, Windows service)
   ap/     hostapd: WPS registrar, WPA2, association; encryption in software,
@@ -253,6 +253,10 @@ runs until `wps_ap_stop()`. It is refused together with home network details.
 packet counter must rise; data moves only after the password was proven; address
 requests are not passed on to other devices.
 
+**While it runs:** `wps_ap_open_window()` opens the push-button window again, so a
+printer can be added without disconnecting anyone. Joined devices are asked by mDNS
+whether they are printers (`net/mdns.c`).
+
 **Not there yet:** the host PC itself is not on this network (Wintun, M6).
 
 Other adapters: see [hardware.md](hardware.md) and [porting.md](porting.md).
@@ -261,6 +265,8 @@ Other adapters: see [hardware.md](hardware.md) and [porting.md](porting.md).
 
 | Symptom | Root cause | Fix |
 |---|---|---|
+| The iP8700 answered "are you a printer?" but was not recognised | Its answer gives the name only as a reference to an earlier place in the packet, and `mdns.c` expected it written out | `follow()`; test `net` has the same form of packet |
+| The hand and the printed page stood still in the app's help | A storyboard does not reach a named transform | Animate it through the element that has it (`HelpPage.xaml.cs`) |
 | An Android phone left by itself a little over 3 minutes after joining, twice (802.11 reason 3) | The DHCP answer had no router and no DNS server. `LinkProperties.isIpv4Provisioned()` in Android requires both | `dhcp_reply()` names us as both, `dns()` refuses lookups; test `net`. With it the phone stayed 36 minutes in one run, then left with the same reason; why is not known |
 | After a restart the printer was offered the address the phone was still using, and had to ask for another | Addresses are remembered only while the program runs, and a phone may keep its own without asking again | `learn()` in `net.c` notes addresses seen in ARP and IP traffic; test `net` |
 | "Left" in the log did not say why, so a phone that left could not be told from one we dropped | The event had only the address | The reason is part of the event: goodbye with its 802.11 reason, or no answer and whether it was asleep |

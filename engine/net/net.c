@@ -43,7 +43,7 @@ static unsigned fold(uint32_t s)
 }
 
 /* A whole IPv4 packet that is not a fragment: its header length, else 0. */
-static size_t ip_header(const uint8_t *p, size_t *len)
+size_t net_ip_header(const uint8_t *p, size_t *len)
 {
 	size_t h, total;
 
@@ -70,7 +70,7 @@ static void ip_build(uint8_t *p, size_t total, uint8_t proto, const uint8_t src[
 }
 
 /* Puts the headers in front of the len bytes at p + 28. */
-static size_t udp_build(uint8_t *p, size_t len, const uint8_t src[4], unsigned from, const uint8_t dst[4], unsigned to)
+size_t net_udp_build(uint8_t *p, size_t len, const uint8_t src[4], unsigned from, const uint8_t dst[4], unsigned to)
 {
 	unsigned c;
 
@@ -86,7 +86,7 @@ static size_t udp_build(uint8_t *p, size_t len, const uint8_t src[4], unsigned f
 
 int net_is_dhcp_request(uint16_t type, const uint8_t *p, size_t len)
 {
-	size_t h = type == NET_IPV4 ? ip_header(p, &len) : 0;
+	size_t h = type == NET_IPV4 ? net_ip_header(p, &len) : 0;
 
 	return h && p[9] == 17 && len >= h + 8 && get16(p + h + 2) == 67;
 }
@@ -209,7 +209,7 @@ static size_t dhcp_reply(struct net *n, const uint8_t *req, uint8_t type, const 
 	}
 	*p++ = 255;
 	len = (size_t)(p - d) < 300 ? 300 : (size_t)(p - d);
-	return udp_build(out, len, n->ip, 67, dst, 68);
+	return net_udp_build(out, len, n->ip, 67, dst, 68);
 }
 
 /* Every name lookup is refused at once, so that nobody waits for an answer. */
@@ -228,7 +228,7 @@ static size_t dns(struct net *n, const uint8_t *ip, const uint8_t *q, size_t len
 	out[30] = (uint8_t)(0x80 | (q[2] & 0x79));	/* an answer */
 	out[31] = 5;					/* refused */
 	memset(out + 34, 0, 6);
-	return udp_build(out, end, n->ip, 53, ip + 12, port);
+	return net_udp_build(out, end, n->ip, 53, ip + 12, port);
 }
 
 static size_t dhcp(struct net *n, const uint8_t from[6], const uint8_t *d, size_t len, uint8_t *out,
@@ -329,7 +329,7 @@ size_t net_input(struct net *n, const uint8_t from[6], uint16_t type, const uint
 	*given = NULL;
 	if (type == NET_ARP)
 		return arp(n, from, p, len, reply, given);
-	if (type != NET_IPV4 || !(h = ip_header(p, &len)))
+	if (type != NET_IPV4 || !(h = net_ip_header(p, &len)))
 		return 0;
 	if (net_is_dhcp_request(type, p, len)) {
 		size_t udp = get16(p + h + 4);

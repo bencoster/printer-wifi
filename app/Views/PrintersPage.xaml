@@ -1,0 +1,38 @@
+<UserControl x:Class="PrinterWifi.Views.PrintersPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Row">
+      <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,12">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel>
+            <TextBlock Text="{Binding Name}" FontSize="16" Foreground="{StaticResource Ink}"/>
+            <TextBlock Text="{Binding Detail}" Style="{StaticResource Text}"/>
+          </StackPanel>
+          <ItemsControl Grid.Column="1" ItemsSource="{Binding Inks}" Focusable="False" VerticalAlignment="Bottom">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate>
+              <Border Width="12" Height="40" Margin="5,0,0,0" Background="{StaticResource Paper}" BorderBrush="{StaticResource Quiet}" BorderThickness="1" ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}">
+                <Rectangle Height="{Binding Height}" Fill="{Binding Fill}" VerticalAlignment="Bottom"/>
+              </Border>
+            </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="36,30,36,24" MaxWidth="700" HorizontalAlignment="Left" MinWidth="560">
+      <TextBlock Style="{StaticResource H1}" Text="Printers"/>
+      <TextBlock x:Name="OwnTitle" Style="{StaticResource H2}"/>
+      <ItemsControl x:Name="Own" ItemTemplate="{StaticResource Row}" Focusable="False"/>
+      <TextBlock x:Name="OwnEmpty" Style="{StaticResource Text}"/>
+      <TextBlock Style="{StaticResource H2}" Text="On your other networks" Margin="0,30,0,6"/>
+      <ItemsControl x:Name="Others" ItemTemplate="{StaticResource Row}" Focusable="False"/>
+      <TextBlock x:Name="OthersEmpty" Style="{StaticResource Text}"/>
+      <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+        <Button x:Name="Search" Content="Search again" Click="OnSearch"/>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

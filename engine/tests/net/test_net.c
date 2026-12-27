@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../../net/net.h"
+#include "../../net/mdns.h"
 
 static int failures;
 #define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); failures++; } } while (0)
@@ -92,6 +93,67 @@ static int dhcp(uint8_t who, int type, const uint8_t *want, const uint8_t *serve
 	return out[270];
 }
 
+static int printer(const uint8_t *p, size_t len, char *name)
+{
+	uint8_t *g = page + 4096 - len;
+
+	memcpy(g, p, len);
+	return mdns_is_printer(g, len, name);
+}
+
+static void test_mdns(void)
+{
+	static const uint8_t from[4] = { 192, 168, 77, 11 }, group[4] = { 224, 0, 0, 251 };
+	/* an unrelated record, then _ipp._tcp.local PTR "Canon iP8700 series" */
+	static const char answer[] = "\0\0\x84\0\0\0\0\2\0\0\0\0" "\1x\5local\0\0\1\0\1\0\0\0\x78\0\4\1\2\3\4"
+		"\4_IPP\4_tcp\xc0\x0e\0\x0c\0\1\0\0\0\x78\0\x16\x13" "Canon iP8700 series\xc0\x23";
+	/* as the iP8700 sends it: the second name only refers to the first */
+	static const char canon[] = "\0\0\x84\0\0\0\0\2\0\0\0\0" "\x0a_universal\4_sub\4_ipp\4_tcp\5local\0\0\x0c\0\1\0\0\0\0\0\x16\x13" "Canon iP8700 series\xc0\x1c"
+		"\xc0\x1c\0\x0c\0\1\0\0\0\0\0\2\xc0\x37";
+	uint8_t p[600], ask[128];
+	char name[MDNS_NAME] = "";
+	size_t len = sizeof(canon) - 1;
+
+	memcpy(p + 28, canon, len);
+	len = net_udp_build(p, len, from, 5353, group, 5353);
+	CHECK(len == 119 && printer(p, len, name) && !strcmp(name, "Canon iP8700 series"));
+	p[len - 1] = 0x59;			/* refers to itself */
+	CHECK(!printer(p, len, name));
+	name[0] = '\0';
+	len = sizeof(answer) - 1;
+
+	memcpy(p + 28, answer, len);
+	len = net_udp_build(p, len, from, 5353, group, 5353);
+	CHECK(printer(p, len, name) && !strcmp(name, "Canon iP8700 series"));
+	p[28 + 2] = 0;				/* a question, not an answer */
+	CHECK(!printer(p, len, name));
+	p[28 + 2] = 0x84;
+	p[21] ^= 1;				/* not from the right port */
+	CHECK(!printer(p, len, name));
+	p[21] ^= 1;
+	p[28 + 36] = 'X';			/* another service */
+	CHECK(!printer(p, len, name));
+	p[28 + 36] = '_';
+
+	len = mdns_ask(from, ask);
+	CHECK(len == 28 + 12 + 17 + 4 && ask[8] == 255 && csum(ask, 20, 0) == 0xffff && csum(ask + 20, len - 20, csum(ask + 12, 8, 17 + (uint32_t)len - 20)) == 0xffff);
+	CHECK(!printer(ask, len, name));
+	/* damaged answers, and names that point at themselves */
+	srand(3);
+	for (int i = 0; i < 200000; i++) {
+		uint8_t q[200];
+		size_t n = sizeof(answer) - 1;
+
+		memcpy(q + 28, answer, n);
+		if (i % 3 == 0)
+			n = 12 + (size_t)rand() % (n - 12);
+		for (int j = rand() % 4; j >= 0; j--)
+			q[28 + 2 + rand() % (n - 2)] = (uint8_t)(rand() % 3 ? rand() : 0xc0);
+		printer(q, net_udp_build(q, n, from, 5353, group, 5353), name);
+		CHECK(strlen(name) < MDNS_NAME);
+	}
+}
+
 int main(void)
 {
 	static const uint8_t other[4] = { 10, 0, 0, 5 };
@@ -169,6 +231,8 @@ int main(void)
 	CHECK(csum(out + 20, 37, csum(out + 12, 8, 17 + 37)) == 0xffff);
 	p[40] = 60;				/* a name longer than the packet */
 	CHECK(input(dev, NET_IPV4, p, ip(p, 17, a, n.ip, 37)) == 0);
+
+	test_mdns();
 
 	/* damaged and random packets */
 	srand(5);

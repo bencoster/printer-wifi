@@ -8,6 +8,7 @@
 #include "ap_priv.h"
 #include "common/ieee802_11_defs.h"
 #include "../include/radio.h"
+#include "../net/mdns.h"
 
 #define HDR 24
 #define SLEEP_QUEUE 64
@@ -16,6 +17,7 @@
 #define PROBE_SEC 15
 #endif
 #define PROBES 4
+#define ASK_SEC 10		/* whether it is a printer */
 
 u8 *ccmp_decrypt(const u8 *tk, const struct ieee80211_hdr *hdr, const u8 *a1, const u8 *a2, const u8 *a3,
 		 const u8 *data, size_t data_len, size_t *decrypted_len);
@@ -151,7 +153,7 @@ void data_stop(struct sta *s)
 		s->held = h->next;
 		bin_clear_free(h, sizeof(*h) + h->len);
 	}
-	s->n_held = s->sleeping = s->probes = 0;
+	s->n_held = s->sleeping = s->probes = s->printer = 0;
 	s->probe_cookie = 0;
 	update_tim(s->ap);
 }
@@ -190,11 +192,23 @@ void data_ps_poll(struct sta *s)
 	update_tim(s->ap);
 }
 
+static void ask_if_printer(struct ap *ap)
+{
+	u8 p[128];
+	size_t n = mdns_ask(ap->net.ip, p);
+
+	for (int i = 0; i < MAX_STA; i++)
+		if (ap->sta[i].used && ap->sta[i].authorized && !ap->sta[i].printer)
+			data_send(&ap->sta[i], ap->bssid, ETH_P_IP, p, n, 1);
+}
+
 /* Once a second: a device that left without a word is let go. */
 void data_tick(struct ap *ap)
 {
 	struct os_reltime now;
 
+	if (++ap->ticks % ASK_SEC == 0)
+		ask_if_printer(ap);
 	os_get_reltime(&now);
 	for (int i = 0; i < MAX_STA; i++) {
 		struct sta *s = &ap->sta[i];
@@ -216,7 +230,15 @@ static void deliver(struct sta *s, const u8 *to, u16 type, const u8 *p, size_t l
 {
 	struct ap *ap = s->ap;
 	int everyone = to[0] & 1;
+	char name[MDNS_NAME];
 
+	if (type == ETH_P_IP && !s->printer && mdns_is_printer(p, len, name)) {
+		char who[DEVICE_LEN];
+
+		s->printer = 1;
+		os_snprintf(who, sizeof(who), MACSTR " %u.%u.%u.%u %s", MAC2STR(s->addr), p[12], p[13], p[14], p[15], name);
+		ap_event(ap, WPS_AP_PRINTER, who);
+	}
 	if (everyone || !os_memcmp(to, ap->bssid, 6)) {
 		u8 reply[NET_REPLY_MAX];
 		const struct net_lease *given;

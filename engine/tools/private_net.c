@@ -43,6 +43,8 @@ static void on_event(void *ctx, enum wps_ap_event ev, const char *who)
 		[WPS_AP_JOINED] = "Joined:",
 		[WPS_AP_ADDRESS] = "Address:",
 		[WPS_AP_LEFT] = "Left:",
+		[WPS_AP_ON_AIR] = "On the air",
+		[WPS_AP_PRINTER] = "Is a printer:",
 	};
 
 	(void)ctx;

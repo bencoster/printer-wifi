@@ -18,13 +18,26 @@ kernel driver, no Linux underneath.
 | I want to | Read |
 |---|---|
 | Connect my printer | [User guide](docs/user-guide.md) |
+| Use the tray app | [The tray app](docs/app.md) |
 | Know if my adapter or printer works | [Hardware](docs/hardware.md) |
 | Understand how it works | [Architecture](docs/architecture.md) |
 | Make it run on another USB adapter or a PCIe card | [Porting guide](docs/porting.md) |
 | Let an AI agent work on it | [AGENTS.md](AGENTS.md) |
 | Know why it was built this way | [Design notes](docs/design.md) |
 
-## In a minute
+## The app
+
+Runs the private network from an icon by the clock. Scan the code to join with a phone,
+see which printers are there, and follow the animated help.
+
+![The app's Network page: a Wi-Fi code comes out of a drawn printer](docs/img/app-network.png)
+
+```powershell
+.\build-app.ps1
+dist\PrinterWifi\PrinterWifi.exe
+```
+
+## Home Wi-Fi in a minute
 
 With an RTL8811AU adapter (USB ID `0BDA:A811`), the
 [firmware file](firmware/README.md) in `firmware`, and the programs
@@ -64,8 +77,8 @@ the adapter.
 | M3 Push button | Passed: the iP8700 took the details on the first try |
 | M4 Home Wi-Fi | Joined, and reports its status there. A finished print is not confirmed |
 | M5 Private network | Passed: an Android phone and the iP8700 stayed joined together for 30 minutes. The phone left by itself after 36 |
-| M6 Private printing | Not started |
-| M7 App and installer | Not started |
+| M6 Private printing | Started: the iP8700 announces itself on the network as a printer. No page printed yet |
+| M7 App and installer | The tray app runs the network. No installer or home Wi-Fi setup in it yet |
 
 ## Build and test
 
@@ -89,6 +102,7 @@ ctest --test-dir build -j8 --output-on-failure
 | `ap_beacon <firmware> [seconds] [channel] [name]` | Shows a network name that nobody can join, to test sending |
 | `wps_setup <firmware> home [log] [make=Canon]` | Gives a printer your home Wi-Fi details |
 | `wps_setup <firmware> private [log]` | Gives out throw-away details, to test WPS only |
+| `PrinterWifi` | [The tray app](docs/app.md). Starts `printerwifi-engine` |
 | `private_net <firmware> <password file> <event log> [wps \| nowps] [seconds]` | Runs the private network |
 | `led_demo <firmware> [seconds each]` | Shows all light patterns |
 

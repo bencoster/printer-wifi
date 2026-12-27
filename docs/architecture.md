@@ -14,6 +14,8 @@ without a custom kernel driver. For the reasons behind the choices, see
 - [What is trusted](#what-is-trusted)
 - [Where the tests cut in](#where-the-tests-cut-in)
 
+The [tray app](app.md) sits on top of all this and has its own page.
+
 ## Building blocks
 
 ![Layers from the programs, through the access point and the radio.h line, to the radio code, WinUSB and the adapter](img/building-blocks.svg)
@@ -134,7 +136,7 @@ flowchart TD
     replay -- "yes" --> mic{"Decrypts and<br/>checks out?"}
     mic -- "no" --> drop3["dropped: forged<br/>or damaged"]
     mic -- "yes" --> to{"For whom?"}
-    to -- "us" --> net["net.c: DHCP, ARP,<br/>ping, DNS refusal"]
+    to -- "us" --> net["net.c: DHCP, ARP,<br/>ping, DNS refusal<br/>mdns.c: is it a printer?"]
     to -- "one device" --> one["encrypt with<br/>its key"]
     to -- "everyone" --> all["one copy for each other<br/>device, each with its own key"]
     all --> net
