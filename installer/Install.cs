@@ -54,7 +54,10 @@ class Install
         }
     }
 
-    public void Add(bool startWithWindows)
+    public bool IsInstalled { get { return File.Exists(App); } }
+
+    /// <param name="connection">wifi, usb or both; null leaves the app's setting as it is.</param>
+    public void Add(bool startWithWindows, string connection)
     {
         // Never spread files over a folder that holds something else.
         if (Directory.Exists(Folder) && Directory.EnumerateFileSystemEntries(Folder).Any() && !File.Exists(App))
@@ -76,6 +79,11 @@ class Install
         var uninstaller = Path.Combine(Folder, Uninstaller);
         if (!string.Equals(self, uninstaller, StringComparison.OrdinalIgnoreCase))
             File.Copy(self, uninstaller, true);
+        if (connection != null)
+        {
+            Directory.CreateDirectory(Path.Combine(Folder, "data"));
+            File.WriteAllText(Path.Combine(Folder, "data", "connection.txt"), connection);
+        }
         AddShortcut();
         using (var k = Registry.CurrentUser.CreateSubKey(UninstallKey))
         {
@@ -125,7 +133,7 @@ class Install
         }
         File.Delete(list);
         if (withData)
-            foreach (var f in new[] { "settings.json", "log.txt", "private_net.key" })
+            foreach (var f in new[] { "settings.json", "connection.txt", "log.txt", "log.txt.old", "private_net.key" })
                 if (File.Exists(Path.Combine(Folder, "data", f)))
                     File.Delete(Path.Combine(Folder, "data", f));
         foreach (var d in new[] { "firmware", "licenses", "data" })

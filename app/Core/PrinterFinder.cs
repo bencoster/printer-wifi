@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text.RegularExpressions;
-using Microsoft.Win32;
 
 namespace PrinterWifi.Core;
 
@@ -112,22 +111,8 @@ public static class PrinterFinder
     }
 
     /// <summary>The network printers that Windows knows, by the address in their port.</summary>
-    static List<KnownPrinter> Installed()
-    {
-        const string print = @"SYSTEM\CurrentControlSet\Control\Print\";
-        using var printers = Registry.LocalMachine.OpenSubKey(print + "Printers");
-        var all = new List<KnownPrinter>();
-        foreach (var name in printers?.GetSubKeyNames() ?? Array.Empty<string>())
-        {
-            using var k = printers!.OpenSubKey(name);
-            var port = k?.GetValue("Port") as string ?? "";
-            using var tcp = Registry.LocalMachine.OpenSubKey(print + @"Monitors\Standard TCP/IP Port\Ports\" + port);
-            var text = $"{port} {tcp?.GetValue("IPAddress")} {tcp?.GetValue("HostName")}";
-            if (AddressIn(text) is { } ip && all.All(a => !a.Address.Equals(ip)))
-                all.Add(new(ip, name));
-        }
-        return all;
-    }
+    static List<KnownPrinter> Installed() =>
+        PrintQueues.Read().Where(q => q.Address != null).DistinctBy(q => q.Address).Select(q => new KnownPrinter(q.Address!, q.Name)).ToList();
 
     /// <summary>The first private address in a text such as "EPSON_RAW_10.0.0.5".</summary>
     public static IPAddress? AddressIn(string text) =>

@@ -43,7 +43,10 @@ static class Demo
         if (page.StartsWith("help") && w.Page.Content is HelpPage h)
             h.Pose(page[^1] - '1', page[^1] == '3' ? 5.1 : page[^1] == '2' ? 1.6 : 2.6);
         if (w.Page.Content is PrintersPage p)
+        {
             p.Add(IPAddress.Parse("192.168.1.20"), new("Office printer", "Ready", new Ink[] { new("Black", 80, ""), new("Cyan", 65, ""), new("Magenta", 70, ""), new("Yellow", 35, "") }));
+            p.CheckWindows(new PrintQueue[] { new("Office printer", "Office printer", "USB001", null, false) });
+        }
         Wait(2600);
         var root = w.Root;
         var b = new RenderTargetBitmap((int)root.ActualWidth * 2, (int)root.ActualHeight * 2, 192, 192, PixelFormats.Pbgra32);

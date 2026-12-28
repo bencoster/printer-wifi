@@ -163,6 +163,27 @@ catch (System.Net.Sockets.SocketException)
 
 Check(PrinterFinder.AddressIn("EPSON_RAW_10.0.0.5")?.ToString() == "10.0.0.5" && PrinterFinder.AddressIn("USB001 8.8.8.8") == null, "address in a port");
 
+// Where Windows sends prints, against where the printer is
+var at = IPAddress.Parse("10.0.0.36");
+var old = IPAddress.Parse("10.0.0.30");
+PrintQueue Queue(string port, IPAddress? a = null, bool offline = false, string name = "Canon iP8700 series") => new(name, "Canon iP8700 series", port, a, offline);
+QueueFix? Wrong(Connection c, params PrintQueue[] q) => PrintQueues.Check("Canon iP8700 series", at, new[] { at }, q, c);
+Check(Wrong(Connection.Wifi, Queue("USB001")) is { NewQueue: "", Button: "Print over Wi-Fi" }, "still on usb");
+Check(Wrong(Connection.Both, Queue("USB001"))?.NewQueue == "Canon iP8700 series (Wi-Fi)", "both: adds a second");
+Check(Wrong(Connection.Both, Queue("USB001"), Queue("x", at, name: "Canon iP8700 series (Wi-Fi)")) == null, "both: there already");
+Check(Wrong(Connection.Usb, Queue("USB001")) == null && Wrong(Connection.Wifi, Queue("x", at)) == null && Wrong(Connection.Wifi) == null, "nothing wrong");
+Check(Wrong(Connection.Wifi, Queue("x", old))!.Problem.Contains("10.0.0.30") && Wrong(Connection.Wifi, Queue("x", at, true))!.Problem.Contains("offline"), "old address, offline");
+Check(PrintQueues.Check("Canon iP8700 series", at, new[] { at, old }, new[] { Queue("x", old) }, Connection.Wifi) == null, "two of the same model");
+Check(Wrong(Connection.Wifi, Queue("WSD-1"), Queue("USB001")) == null, "a port that finds the printer itself");
+Check(PrintQueues.Check("EPSON ET-1", at, new[] { at }, new[] { Queue("USB001") }, Connection.Wifi) == null, "another model");
+var lpr = PrintQueues.Script(Wrong(Connection.Wifi, Queue("USB001"))!, 515)!;
+Check(lpr.Contains("-LprHostAddress '10.0.0.36'") && lpr.Contains("Set-Printer -Name 'Canon iP8700 series' -PortName 'PrinterWifi_10.0.0.36_515'") && lpr.Contains("-WorkOffline"), "lpr script");
+Check(!PrintQueues.Script(Wrong(Connection.Wifi, Queue("x", at, true))!, 515)!.Contains("PrinterPort"), "offline: port stays");
+Check(PrintQueues.Script(Wrong(Connection.Both, Queue("USB001"))!, 9100)!.Contains("Add-Printer -Name 'Canon iP8700 series (Wi-Fi)' -DriverName 'Canon iP8700 series'"), "second queue script");
+Check(PrintQueues.Script(new(Queue("USB001", name: "a'; exit"), at, "", ""), 515)!.Contains("'a''; exit'"), "a quote stays text");
+foreach (var c in "\"\\\u2019\n")
+    Check(PrintQueues.Script(new(Queue("USB001", name: "a" + c), at, "", ""), 515) == null, "unsafe name");
+
 // Search range: private addresses only
 Check(PrinterFinder.ParseRange("10.0.0.x") == (10, 0, 0) && PrinterFinder.ParseRange(" 192.168.4 ") == (192, 168, 4), "range");
 foreach (var bad in new[] { "", "8.8.8.x", "172.32.0.x", "10.0.0.0/8", "10.0.300.x", "x" })

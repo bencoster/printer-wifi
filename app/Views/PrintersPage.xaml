@@ -9,6 +9,7 @@
             <TextBlock Text="{Binding Name}" FontSize="16" Foreground="{StaticResource Ink}"/>
             <TextBlock Text="{Binding Detail}" Style="{StaticResource Text}"/>
             <TextBlock Text="{Binding Problem}" Visibility="{Binding HasProblem}" Style="{StaticResource Text}" Foreground="{StaticResource Magenta}" TextWrapping="Wrap" Margin="0,2,16,0"/>
+            <Button Content="{Binding Action}" Visibility="{Binding HasAction}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnFix"/>
           </StackPanel>
           <ItemsControl Grid.Column="1" ItemsSource="{Binding Inks}" Focusable="False" VerticalAlignment="Bottom">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>

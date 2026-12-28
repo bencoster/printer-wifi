@@ -28,6 +28,7 @@ public partial class SettingsPage : UserControl
         NetName.Text = s.NetworkName;
         Channel.SelectedItem = s.Channel;
         Range.Text = s.SearchRange;
+        How.SelectedIndex = (int)s.Connection;
         bool there = File.Exists(Paths.Firmware);
         Firmware.Text = there ? "Firmware file: found." : $"The firmware file is missing. Download rtw8821a_fw.bin and put it in {Path.GetDirectoryName(Paths.Firmware)}.";
         GetFirmware.Visibility = there ? Visibility.Collapsed : Visibility.Visible;
@@ -95,6 +96,14 @@ public partial class SettingsPage : UserControl
     void OnStartNet(object sender, RoutedEventArgs e)
     {
         app.Settings.StartNetwork = StartNet.IsChecked == true;
+        app.Settings.Save();
+    }
+
+    void OnHow(object sender, SelectionChangedEventArgs e)
+    {
+        if (How.SelectedIndex < 0 || app.Settings.Connection == (Connection)How.SelectedIndex)
+            return;
+        app.Settings.Connection = (Connection)How.SelectedIndex;
         app.Settings.Save();
     }
 

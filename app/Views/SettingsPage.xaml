@@ -19,6 +19,13 @@
       <Button x:Name="NewPassword" Content="Make a new password" HorizontalAlignment="Left" Margin="0,12,0,0" Click="OnNewPassword"/>
       <TextBlock x:Name="PasswordNote" Style="{StaticResource Text}" Margin="0,8,0,0" Text="Printers and phones then have to join again."/>
 
+      <TextBlock Style="{StaticResource H2}" Text="Printing from this PC"/>
+      <Label Content="_My printer is connected" Target="{Binding ElementName=How}" Padding="0,0,0,4"/>
+      <ComboBox x:Name="How" FontSize="14" Padding="8,6" Width="236" HorizontalAlignment="Left" SelectionChanged="OnHow">
+        <ComboBoxItem Content="Over Wi-Fi"/><ComboBoxItem Content="By USB cable"/><ComboBoxItem Content="Both ways"/>
+      </ComboBox>
+      <TextBlock Style="{StaticResource Text}" Margin="0,8,0,0" Text="If Windows sends prints to the wrong place, the Printers page says so and offers to change it. Both ways adds a second printer to Windows."/>
+
       <TextBlock Style="{StaticResource H2}" Text="Finding printers"/>
       <Label Content="_Also search these addresses" Target="{Binding ElementName=Range}" Padding="0,0,0,4"/>
       <StackPanel Orientation="Horizontal">

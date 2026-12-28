@@ -26,6 +26,35 @@ public sealed class Controller
             Start();
         if (showWindow)
             Show();
+        WatchWindows();
+    }
+
+    /// <summary>Tells once about each printer that Windows cannot reach. Asks only printers found before.</summary>
+    async void WatchWindows()
+    {
+        var told = new HashSet<string>();
+        for (var pause = TimeSpan.FromSeconds(15); ; pause = TimeSpan.FromMinutes(10))
+        {
+            await Task.Delay(pause);
+            if (closing)
+                return;
+            var there = new List<FoundPrinter>();
+            foreach (var (name, address) in Settings.WifiPrinters.ToList())
+                if (PrinterFinder.AddressIn(address) is { } ip && await Ipp.AskAsync(ip, default) is { } info && info.Name == name)
+                    there.Add(new(ip, info));
+            var all = there.Select(p => p.Address).ToList();
+            foreach (var p in there)
+                if (PrintQueues.Check(p.Info.Name, p.Address, all, PrintQueues.Read(), Settings.Connection) is { } fix && told.Add(p.Info.Name + fix.Problem))
+                    tray?.Say(p.Info.Name, fix.Problem + " Open Printers to change it.");
+        }
+    }
+
+    /// <summary>Where printers answered, for WatchWindows.</summary>
+    public void Remember(IEnumerable<FoundPrinter> found)
+    {
+        foreach (var p in found)
+            Settings.WifiPrinters[p.Info.Name] = p.Address.ToString();
+        Settings.Save();
     }
 
     void OnEvent(EngineEvent e)

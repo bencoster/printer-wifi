@@ -9,15 +9,19 @@ using PrinterWifi.Core;
 namespace PrinterWifi.Views;
 
 public sealed record InkBar(string Tip, double Height, Brush Fill);
-public sealed record PrinterRow(string Name, string Detail, IReadOnlyList<InkBar> Inks, string Problem = "")
+public sealed record PrinterRow(string Name, string Detail, IReadOnlyList<InkBar> Inks, string Problem = "", QueueFix? Fix = null)
 {
     public Visibility HasProblem => Problem.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public override string ToString() => Name;      // what a screen reader says
+    public string Action => Fix?.Button ?? "";
+    public Visibility HasAction => Fix != null ? Visibility.Visible : Visibility.Collapsed;
 }
 
 public partial class PrintersPage : UserControl
 {
     readonly Controller app;
     readonly ObservableCollection<PrinterRow> others = new();
+    readonly List<FoundPrinter> answered = new();
     bool searched;
 
     public PrintersPage(Controller app)
@@ -51,6 +55,7 @@ public partial class PrintersPage : UserControl
         searched = true;
         Search.IsEnabled = false;
         others.Clear();
+        answered.Clear();
         OthersEmpty.Visibility = Visibility.Visible;
         OthersEmpty.Text = "Searching. This takes up to half a minute.";
         try
@@ -58,7 +63,9 @@ public partial class PrintersPage : UserControl
             using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(45));
             var silent = await PrinterFinder.FindAsync(app.Settings.SearchRange, p => Dispatcher.BeginInvoke(() => Add(p.Address, p.Info)), stop.Token);
             await Dispatcher.InvokeAsync(() => { });      // after the last result
-            foreach (var k in silent)
+            CheckWindows(PrintQueues.Read());
+            app.Remember(answered);
+            foreach (var k in silent.Where(k => others.All(o => k.Name != o.Fix?.Queue.Name)))
                 others.Add(new(k.Name, $"Set up in Windows, but not answering at {k.Address}. Is it switched on?", Array.Empty<InkBar>()));
             OthersEmpty.Text = "No printer answered. If your printer's Wi-Fi uses other addresses than this PC, enter its range under Settings.";
         }
@@ -74,6 +81,29 @@ public partial class PrintersPage : UserControl
     {
         OthersEmpty.Visibility = Visibility.Collapsed;
         others.Add(new(i.Name, $"{i.State}, {ip}", Bars(i.Inks)));
+        answered.Add(new(ip, i));
+    }
+
+    /// <summary>Says so where Windows would send prints to the wrong place.</summary>
+    public void CheckWindows(IReadOnlyList<PrintQueue> queues)
+    {
+        var all = answered.Select(a => a.Address).ToList();
+        for (int i = 0; i < answered.Count; i++)
+            if (PrintQueues.Check(answered[i].Info.Name, answered[i].Address, all, queues, app.Settings.Connection) is { } fix)
+                others[i] = others[i] with { Problem = fix.Problem, Fix = fix };
+    }
+
+    async void OnFix(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: PrinterRow { Fix: { } fix } row } b)
+            return;
+        b.IsEnabled = Search.IsEnabled = false;
+        var problem = await PrintQueues.Apply(fix);
+        Search.IsEnabled = true;
+        if (problem == null)
+            OnSearch(this, new());
+        else if (others.IndexOf(row) is >= 0 and var i)
+            others[i] = row with { Problem = $"{fix.Problem} {problem}" };
     }
 
     static IReadOnlyList<InkBar> Bars(IReadOnlyList<Ink>? inks) =>

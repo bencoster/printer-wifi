@@ -19,7 +19,9 @@ New-Item -ItemType Directory $root | Out-Null
 $exe = "$root\Setup.exe"
 Copy-Item $Setup $exe
 try {
-    Test-That 'installs' ((Invoke-Setup $exe) -eq 0)
+    Test-That 'refuses an unknown answer' ((Invoke-Setup $exe '/connection:pigeon') -eq 1)
+    Test-That 'installs' ((Invoke-Setup $exe '/connection:both') -eq 0)
+    Test-That 'hands over the answer' ((Get-Content "$dir\data\connection.txt") -eq 'both')
     foreach ($f in 'PrinterWifi.exe', 'PrinterWifi.dll', 'printerwifi-engine.exe', 'driverctl.exe', 'Uninstall.exe',
         'firmware\LICENCE.rtlwifi-firmware.txt', 'licenses\hostap-COPYING.txt', 'licenses\rtw88-LICENSE.txt') { Test-That "has $f" (Test-Path "$dir\$f") }
     Test-That 'has the right firmware' ((Get-FileHash "$dir\firmware\rtw8821a_fw.bin").Hash -eq '4693ece655044d96f81bd3f3e8db14dc352b493219c4fd0a75788a6fbd9eac3c')
@@ -27,7 +29,6 @@ try {
     Test-That 'is in the Start menu' (Test-Path $link)
     Test-That 'does not start with Windows unasked' ($null -eq (Get-RunValue))
 
-    New-Item -ItemType Directory "$dir\data" | Out-Null
     'secret' | Set-Content "$dir\data\private_net.key"
     'mine' | Set-Content "$dir\own.txt"
     Test-That 'updates' ((Invoke-Setup $exe '/startup') -eq 0)

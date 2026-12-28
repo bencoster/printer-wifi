@@ -13,10 +13,34 @@ public sealed class Settings
     public bool StartNetwork { get; set; } = true;
     public string SearchRange { get; set; } = "";
     public bool TrayHintShown { get; set; }
+    public Connection Connection { get; set; }
+    /// <summary>Where each printer last answered on the home network.</summary>
+    public Dictionary<string, string> WifiPrinters { get; set; } = new();
 
     static string FilePath => Path.Combine(Paths.Data, "settings.json");
 
     public static Settings Load()
+    {
+        var s = Read();
+        try
+        {
+            // Setup leaves the user's answer here on the first installation.
+            if (File.Exists(Paths.Answer))
+            {
+                if (Enum.TryParse<Connection>(File.ReadAllText(Paths.Answer).Trim(), true, out var c) && Enum.IsDefined(c))
+                    s.Connection = c;
+                s.Save();
+                File.Delete(Paths.Answer);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Asked again in Settings.
+        }
+        return s;
+    }
+
+    static Settings Read()
     {
         try
         {
@@ -25,6 +49,9 @@ public sealed class Settings
                 s.NetworkName = "Canon-Print";
             s.Channel = Math.Clamp(s.Channel, 1, 11);
             s.SearchRange ??= "";
+            s.WifiPrinters ??= new();
+            if (!Enum.IsDefined(s.Connection))
+                s.Connection = Connection.Wifi;
             return s;
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
@@ -68,6 +95,7 @@ public static class Paths
 {
     public static string Root => AppContext.BaseDirectory;
     public static string Data => Path.Combine(Root, "data");
+    public static string Answer => Path.Combine(Data, "connection.txt");
     public static string Log => Path.Combine(Data, "log.txt");
     public static string Password => Path.Combine(Data, "private_net.key");
     public static string Firmware => Path.Combine(Root, "firmware", "rtw8821a_fw.bin");

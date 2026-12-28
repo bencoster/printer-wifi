@@ -144,6 +144,7 @@ program shows the address next to `Address:` when the printer joins, for example
 | `Wrong password` for a phone | Phones like to start with a capital letter. Use the eye symbol to check |
 | The page comes out unfinished and the phone says the printer is blocked | The printer has stopped by itself: look at its lights, or at the app's Printers page. On a Canon, an empty ink tank does this. Replace the tank, then print again |
 | A Canon ejects a blank page and stops with support code 2103 | It could not detect the paper size. Put the paper in straight, choose that size on the phone, press Resume/Cancel and print again. If it stays, turn off paper width detection in the Canon driver |
+| Windows keeps a print waiting after the printer moved to Wi-Fi | Windows still sends it to the USB cable, or is set to print offline. The app's Printers page [shows and changes it](app.md#printing-from-windows) |
 | The phone says the printer is offline | Canon-Print is there only while the app or `private_net` runs. Start it again; the printer comes back by itself. See [While it runs](app.md#while-it-runs) |
 | A phone keeps leaving Canon-Print | It prefers a network with internet. Turn off "switch to mobile data" or "auto-reconnect" for its other networks while you print. The log says why it left |
 

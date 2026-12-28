@@ -18,7 +18,7 @@ the app running; Exit in the icon's menu ends it.
 
 ## Install
 
-![The installer: one page, with Start with Windows as a choice](img/setup.png)
+![The installer: one page, asking how the printer is connected](img/setup.png)
 
 1. Download `PrinterWifi-Setup.exe` from [Releases](https://github.com/bencoster/printer-wifi/releases) and open it.
 2. Windows may warn about an unknown publisher, because the program is not signed.
@@ -31,9 +31,10 @@ the app running; Exit in the icon's menu ends it.
 | | |
 |---|---|
 | Where it goes | `%LOCALAPPDATA%\Programs\PrinterWifi`, for this user only |
+| First time | Setup asks whether the printer is connected by Wi-Fi, USB cable or both. Settings can change the answer |
 | Update | Open a newer installer. It closes the app and keeps the password and settings |
 | Remove | Windows Settings, Installed apps. The password and settings stay unless you tick the box |
-| Without questions | `PrinterWifi-Setup.exe /quiet`, with `/startup` to start with Windows and `"/dir:C:\folder"` for another place |
+| Without questions | `PrinterWifi-Setup.exe /quiet`, with `/startup` to start with Windows, `/connection:wifi`, `usb` or `both`, and `"/dir:C:\folder"` for another place |
 
 The firmware file is included, unmodified, with [Realtek's licence](../firmware/README.md).
 
@@ -78,6 +79,33 @@ The log (Settings, or `data\log.txt`) tells why a printer went away:
 | `on-air` | The network is up |
 | `joined`, `left` | A device came or went, with the reason it left |
 | `printer`, `status` | A printer was recognised; its state, warnings, ink levels and support code |
+
+## Printing from Windows
+
+![The Printers page: Windows still sends prints to the USB cable, with a button to change it](img/app-printers.png)
+
+Windows keeps sending prints where the printer was when it was set up. After a move from
+USB to Wi-Fi, or a new address from the router, they wait for ever. The app compares
+Windows' printers with where each printer really answers (`PrintQueues.cs`):
+
+| The app finds | Its button |
+|---|---|
+| Windows still uses the USB port | **Print over Wi-Fi** changes the port. With *Both ways* it is **Add it over Wi-Fi**, which adds a second printer and leaves the USB one |
+| Windows uses an address where nothing answers any more | **Use the new address** |
+| *Use Printer Offline* is on, as Windows leaves it after a cable is unplugged | **Print again** switches it off |
+
+It checks after each search on the Printers page. While it runs, it also asks the
+printers it found before every 10 minutes, and shows one note by the clock for each new problem.
+With *By USB cable* in Settings it does not check. Each button needs an administrator's
+approval, because the change is for the whole PC. Prints go to port 9100 if the printer
+takes them there, else by LPR, as the iP8700 does. The printer's driver must be
+installed already.
+
+Tried live: **Print again** on an iP8700. The change from USB was made on the same printer
+with the same Windows commands by hand, and a photo then went through. The other buttons are
+covered by tests of the decision and the commands only.
+
+To keep the address from changing, reserve it for the printer in your router.
 
 ## Ink and errors
 

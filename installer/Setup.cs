@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 /// <summary>
 /// Printer Wi-Fi's installer, and its uninstaller.
-/// [/uninstall] [/quiet] [/dir:folder] [/startup] [/removedata] [/id:name, for the test]
+/// [/uninstall] [/quiet] [/dir:folder] [/startup] [/connection:wifi|usb|both] [/removedata] [/id:name, for the test]
 /// </summary>
 class Setup : Form
 {
@@ -22,7 +22,23 @@ class Setup : Form
         Text = "Get the .NET 8 Desktop Runtime" };
     readonly Button go = new Button { Location = new Point(262, 192), Size = new Size(96, 30) };
     readonly Button cancel = new Button { Location = new Point(364, 192), Size = new Size(96, 30), Text = "Cancel" };
+    readonly Label question = new Label { Location = new Point(20, 148), Size = new Size(440, 20), Text = "How is your printer connected to this PC?" };
+    readonly RadioButton[] how =
+    {
+        new RadioButton { Text = "&Wi-Fi", Location = new Point(22, 170), Size = new Size(90, 24), Checked = true },
+        new RadioButton { Text = "&USB cable", Location = new Point(122, 170), Size = new Size(110, 24) },
+        new RadioButton { Text = "&Both", Location = new Point(242, 170), Size = new Size(90, 24) },
+    };
+    static readonly string[] Choices = { "wifi", "usb", "both" };
+    readonly bool asks;         // an update keeps the answer from the first time
     bool done;
+
+    static string Known(string c)
+    {
+        if (c != null && !Choices.Contains(c))
+            throw new SetupException("Use /connection:wifi, usb or both.");
+        return c;
+    }
 
     [STAThread]
     static int Main(string[] args)
@@ -38,7 +54,7 @@ class Setup : Form
                 if (has("/uninstall"))
                     install.Remove(has("/removedata"));
                 else
-                    install.Add(has("/startup"));
+                    install.Add(has("/startup"), Known(value("/connection:")));
                 return 0;
             }
             catch (Exception e)
@@ -58,7 +74,13 @@ class Setup : Form
         this.remove = remove;
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(480, 238);
+        asks = !remove && !install.IsInstalled;
+        int more = asks ? 56 : 0;
+        option.Top += more;
+        link.Top += more;
+        go.Top += more;
+        cancel.Top += more;
+        ClientSize = new Size(480, 238 + more);
         Font = new Font("Segoe UI", 9);
         BackColor = Color.White;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -83,6 +105,11 @@ class Setup : Form
         AcceptButton = go;
         CancelButton = cancel;
         Controls.AddRange(new Control[] { title, text, option, link, go, cancel });
+        if (asks)
+        {
+            Controls.Add(question);
+            Controls.AddRange(how);
+        }
         ActiveControl = go;
     }
 
@@ -96,7 +123,7 @@ class Setup : Form
             if (remove)
                 install.Remove(option.Checked);
             else
-                install.Add(option.Checked);
+                install.Add(option.Checked, asks ? Choices[Array.FindIndex(how, h => h.Checked)] : null);
             done = true;
             Say();
         }
@@ -111,7 +138,9 @@ class Setup : Form
     /// <summary>What was done, and the one thing that may still be missing.</summary>
     void Say()
     {
-        option.Visible = false;
+        option.Visible = question.Visible = false;
+        foreach (var h in how)
+            h.Visible = false;
         cancel.Visible = false;
         go.Location = cancel.Location;
         go.Text = "Close";
