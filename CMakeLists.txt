@@ -4,6 +4,9 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
 project(printerwifi C)
 set(CMAKE_C_STANDARD 11)
 add_compile_options(-Wall -Wextra -Wno-missing-field-initializers)
+# Leave the folders of the PC it was built on out of the programs.
+add_compile_options("-ffile-prefix-map=${CMAKE_SOURCE_DIR}=.")
+add_link_options("LINKER:/pdbaltpath:%_PDB%")
 add_compile_definitions(UNICODE _UNICODE _WIN32_WINNT=0x0A00)
 enable_testing()
 

@@ -8,6 +8,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>PrinterWifi</RootNamespace>
     <AssemblyName>PrinterWifi</AssemblyName>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Version>0.1.0</Version>
+    <!-- No symbols and no paths of the PC it was built on. -->
+    <DebugType>none</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=/app</PathMap>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

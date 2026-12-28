@@ -7,6 +7,7 @@ The program refuses any other file. If it is missing here, download it from
 https://gitlab.com/kernel-firmware/linux-firmware/-/blob/main/rtw88/rtw8821a_fw.bin
 into this folder.
 
-Its licence, `LICENCE.rtlwifi-firmware.txt`, allows redistribution. Its patent
-grant only covers use with an open-source operating system, which Windows is
-not. So the public copy of this project does not include the file.
+Its licence, `LICENCE.rtlwifi-firmware.txt`, allows passing the file on unmodified,
+together with that text. The installer does so. The licence's patent grant only covers
+use with an open-source operating system, which Windows is not. The source
+repository does not hold the file.

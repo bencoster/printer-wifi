@@ -16,6 +16,27 @@ The icon's sheet is blue when the network runs, yellow while it starts or waits 
 printer's button, magenta after a problem and grey when off. Closing the window leaves
 the app running; Exit in the icon's menu ends it.
 
+## Install
+
+![The installer: one page, with Start with Windows as a choice](img/setup.png)
+
+1. Download `PrinterWifi-Setup.exe` from [Releases](https://github.com/bencoster/printer-wifi/releases) and open it.
+2. Windows may warn about an unknown publisher, because the program is not signed.
+   Compare its SHA-256 with the one on the release page, then choose **More info** and
+   **Run anyway**.
+3. If setup says that the .NET 8 Desktop Runtime (x64) is missing, follow its link.
+4. Plug the adapter in. In the app, open Settings and set up the adapter driver. This
+   is needed once and asks for an administrator.
+
+| | |
+|---|---|
+| Where it goes | `%LOCALAPPDATA%\Programs\PrinterWifi`, for this user only |
+| Update | Open a newer installer. It closes the app and keeps the password and settings |
+| Remove | Windows Settings, Installed apps. The password and settings stay unless you tick the box |
+| Without questions | `PrinterWifi-Setup.exe /quiet`, with `/startup` to start with Windows and `"/dir:C:\folder"` for another place |
+
+The firmware file is included, unmodified, with [Realtek's licence](../firmware/README.md).
+
 ## Build and run
 
 Needs the .NET 8 SDK besides the tools in the [README](../README.md#build-and-test). No packages
@@ -25,6 +46,10 @@ are downloaded.
 .\build-app.ps1
 dist\PrinterWifi\PrinterWifi.exe
 ```
+
+`.\build-installer.ps1` makes `dist\PrinterWifi-Setup.exe` from the same parts, with the C#
+compiler that is part of Windows. It stops if a password, a setting or a wrong firmware
+file is among them.
 
 The folder `dist\PrinterWifi` can be moved. It needs the .NET 8 Desktop Runtime.
 Settings, password and log are in its `data` folder. To keep the password of
@@ -95,6 +120,7 @@ flowchart LR
 | Printers on the private network are asked by the engine (mDNS, `_ipp._tcp`) every 10 s until they answer | The PC itself is not on that network |
 | A Canon on the private network is asked for its state and ink every 15 s (`net/canon.c`: BJNP status on UDP 8611, read only). The app hears of changes only | It tells about an empty tank, which otherwise shows only as a blocked job on the phone |
 | On other networks, the app asks by mDNS, then tries addresses near printers Windows knows, and the range in Settings | A Wi-Fi with its own address range is not reached by mDNS |
+| Own installer (`installer/`), one small .NET Framework program | Nothing to download to build it, and it runs before .NET 8 is there. It removes only files it put there |
 | Only private addresses, port 631, reading only | The search must not touch anything else |
 
 The password reaches the app through the pipe. It is not in the settings or the log, and
@@ -105,6 +131,7 @@ Copy asks Windows to leave it out of the clipboard history.
 ```powershell
 dotnet run --project app-tests          # logic; no adapter needed
 dotnet run --project app-tests -- find  # searches your networks, as the app does
+.\installer\test-installer.ps1           # installs, updates and removes a test copy
 ```
 
 `PrinterWifi.exe --picture network file.png` draws a page with made-up data and a
@@ -112,6 +139,7 @@ made-up password. The pictures here come from it.
 
 ## Not there yet
 
-- An installer, and setup for the home network (use `wps_setup`)
+- Setup for the home network (use `wps_setup`)
+- A signed installer
 - Printing from this PC over the private network
 - Ink levels of printers on the private network that are not made by Canon

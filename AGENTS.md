@@ -18,6 +18,8 @@ cmake --build build
 ctest --test-dir build -j8 --output-on-failure
 .\build-app.ps1                    # the tray app, into dist\PrinterWifi
 dotnet run --project app-tests     # its tests
+.\build-installer.ps1              # dist\PrinterWifi-Setup.exe
+.\installer\test-installer.ps1     # its test, in a folder of its own
 ```
 
 The tests need no adapter and take under half a minute. Run one group by hand with a
@@ -33,6 +35,7 @@ case number, for example `build\test_private_net.exe 1`.
 | `engine/linux_shim/` | Linux functions the driver expects | Windows |
 | `engine/tools/` | The programs | all of the above |
 | `app/`, `app-tests/` | The [tray app](docs/app.md) and its tests | `printerwifi-engine`, over a pipe |
+| `installer/` | [Setup and uninstaller](docs/app.md#install), C# 5 | `app/`, as a zip file |
 | `third_party/` | Upstream files | - |
 
 ## Rules

@@ -10,7 +10,7 @@ kernel driver, no Linux underneath.
 
 > [!NOTE]
 > **Early, but real.** A Canon iP8700 and an Android phone have joined over the air.
-> Printing over the private network is not tested yet, and there is no installer.
+> No full page printed over the private network is confirmed yet.
 > [What exactly is proven](docs/hardware.md#evidence).
 
 ## Start here
@@ -32,10 +32,8 @@ see which printers are there, and follow the animated help.
 
 ![The app's Network page: a Wi-Fi code comes out of a drawn printer](docs/img/app-network.png)
 
-```powershell
-.\build-app.ps1
-dist\PrinterWifi\PrinterWifi.exe
-```
+**[Download the installer](https://github.com/bencoster/printer-wifi/releases)** for Windows 10 or 11, 64-bit, or [build it yourself](docs/app.md#build-and-run).
+It needs an RTL8811AU adapter and no administrator, except once to lend the adapter to the app.
 
 ## Home Wi-Fi in a minute
 
@@ -78,7 +76,7 @@ the adapter.
 | M4 Home Wi-Fi | Joined, and reports its status there. A finished print is not confirmed |
 | M5 Private network | Passed: an Android phone and the iP8700 stayed joined together for 30 minutes. The phone left by itself after 36 |
 | M6 Private printing | Started: a phone sent a whole photo (1.95 MB in 9 s, nothing lost) to the iP8700, which then stopped with an empty ink tank. No full page yet |
-| M7 App and installer | The tray app runs the network. No installer or home Wi-Fi setup in it yet |
+| M7 App and installer | The tray app runs the network, and an installer adds, updates and removes it. No home Wi-Fi setup in it yet |
 
 ## Build and test
 

@@ -1,7 +1,8 @@
 # User guide
 
 From a USB stick in its box to a printer on Wi-Fi. No experience with networks
-needed, but the programs have to be built first: there is no installer yet.
+needed, but the programs have to be built first: only the tray app has
+[an installer](app.md#install).
 
 **You need**
 - Windows 10 or 11, 64-bit
