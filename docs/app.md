@@ -30,6 +30,30 @@ The folder `dist\PrinterWifi` can be moved. It needs the .NET 8 Desktop Runtime.
 Settings, password and log are in its `data` folder. To keep the password of
 `private_net`, copy `state\private_net.key` there before the first start.
 
+## While it runs
+
+Canon-Print exists only while the app runs. When the app ends, every printer and phone
+loses the network, and the phone reports the printer as offline. Start the app again:
+devices that joined before come back by themselves.
+
+- **Start it by double-click**, or switch on Start with Windows. An app started from a
+  terminal may end when that terminal closes.
+- **One program at a time can use the adapter.** Choose Exit in the icon's menu before
+  you run `wps_setup` or `private_net`.
+- **A printer has one Wi-Fi network at a time.** Once `wps_setup` has put it on the home
+  Wi-Fi, it no longer joins Canon-Print, and needs neither the app nor the adapter to
+  print. To bring it back, choose Add a printer and press its Wi-Fi button.
+
+The log (Settings, or `data\log.txt`) tells why a printer went away:
+
+| Line | Meaning |
+|---|---|
+| `app started`, `app closed` | The app was started, or ended by Exit or by Windows signing out |
+| `app started` with no `app closed` before it | Something else ended the app the last time |
+| `on-air` | The network is up |
+| `joined`, `left` | A device came or went, with the reason it left |
+| `printer`, `status` | A printer was recognised; its state, warnings, ink levels and support code |
+
 ## Ink and errors
 
 For a Canon on the private network, the Printers page shows its state, a bar for each

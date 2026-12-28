@@ -18,6 +18,7 @@ public sealed class Controller
 
     public void Begin(bool showWindow)
     {
+        Log(new("app", "started"));
         tray = new TrayIcon(this);
         Network.PrinterProblem += (name, problem) => tray.Say(name, problem);
         engine.Event += e => Application.Current.Dispatcher.BeginInvoke(() => OnEvent(e));
@@ -145,6 +146,7 @@ public sealed class Controller
         closing = true;
         engine.StopAndWait();
         tray?.Dispose();
+        Log(new("app", "closed"));      // missing from the log: something else ended it
         Application.Current.Shutdown();
     }
 
